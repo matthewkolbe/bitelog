@@ -18,10 +18,12 @@
       "fat_g": 0.21,
       "carb_g": 26.26,
       "fiber_g": null,
-      "sugar_g": null,
+      "sugar_g": 22.54,
       "sat_fat_g": null,
       "sodium_mg": 9.1,
-      "cholesterol_mg": null
+      "cholesterol_mg": null,
+      "calcium_mg": 13.22,
+      "potassium_mg": 298.22
      }
     ],
     "totals": {
@@ -29,7 +31,10 @@
      "protein_g": 1.18,
      "fat_g": 0.21,
      "carb_g": 26.26,
-     "sodium_mg": 9.1
+     "sugar_g": 22.54,
+     "sodium_mg": 9.1,
+     "calcium_mg": 13.22,
+     "potassium_mg": 298.22
     }
    }
   },
@@ -64,7 +69,9 @@
       "sugar_g": 0.4,
       "sat_fat_g": 0.45,
       "sodium_mg": 2.43,
-      "cholesterol_mg": 0.0
+      "cholesterol_mg": 0.0,
+      "calcium_mg": 21.06,
+      "potassium_mg": 146.61
      },
      {
       "fdc_id": 171413,
@@ -78,7 +85,9 @@
       "sugar_g": 0.0,
       "sat_fat_g": 1.86,
       "sodium_mg": 0.27,
-      "cholesterol_mg": 0.0
+      "cholesterol_mg": 0.0,
+      "calcium_mg": 0.14,
+      "potassium_mg": 0.14
      },
      {
       "fdc_id": 172187,
@@ -92,7 +101,9 @@
       "sugar_g": 1.7,
       "sat_fat_g": 4.06,
       "sodium_mg": 176.9,
-      "cholesterol_mg": 337.94
+      "cholesterol_mg": 337.94,
+      "calcium_mg": 80.52,
+      "potassium_mg": 161.04
      }
     ],
     "totals": {
@@ -104,7 +115,9 @@
      "sugar_g": 2.1,
      "sat_fat_g": 6.37,
      "sodium_mg": 179.6,
-     "cholesterol_mg": 337.94
+     "cholesterol_mg": 337.94,
+     "calcium_mg": 101.72,
+     "potassium_mg": 307.79
     }
    }
   },
@@ -133,7 +146,9 @@
       "sugar_g": 7.2,
       "sat_fat_g": 7.35,
       "sodium_mg": 6.0,
-      "cholesterol_mg": 0.9
+      "cholesterol_mg": 0.9,
+      "calcium_mg": 21.9,
+      "potassium_mg": 214.5
      },
      {
       "fdc_id": 2263890,
@@ -144,10 +159,12 @@
       "fat_g": 0.12,
       "carb_g": 15.7,
       "fiber_g": null,
-      "sugar_g": null,
+      "sugar_g": 13.47,
       "sat_fat_g": null,
       "sodium_mg": 5.44,
-      "cholesterol_mg": null
+      "cholesterol_mg": null,
+      "calcium_mg": 7.9,
+      "potassium_mg": 178.24
      }
     ],
     "totals": {
@@ -156,10 +173,12 @@
      "fat_g": 12.91,
      "carb_g": 29.47,
      "fiber_g": 3.27,
-     "sugar_g": 7.2,
+     "sugar_g": 20.67,
      "sat_fat_g": 7.35,
      "sodium_mg": 11.44,
-     "cholesterol_mg": 0.9
+     "cholesterol_mg": 0.9,
+     "calcium_mg": 29.8,
+     "potassium_mg": 392.74
     }
    }
   },
@@ -239,7 +258,9 @@
       "sugar_g": 13.02,
       "sat_fat_g": 4.8,
       "sodium_mg": 110.87,
-      "cholesterol_mg": 25.78
+      "cholesterol_mg": 25.78,
+      "calcium_mg": 291.35,
+      "potassium_mg": 340.34
      },
      {
       "fdc_id": 171265,
@@ -253,7 +274,9 @@
       "sugar_g": 1.54,
       "sat_fat_g": 0.57,
       "sodium_mg": 13.11,
-      "cholesterol_mg": 3.05
+      "cholesterol_mg": 3.05,
+      "calcium_mg": 34.46,
+      "potassium_mg": 40.26
      },
      {
       "fdc_id": 171265,
@@ -267,7 +290,9 @@
       "sugar_g": 12.32,
       "sat_fat_g": 4.54,
       "sodium_mg": 104.92,
-      "cholesterol_mg": 24.4
+      "cholesterol_mg": 24.4,
+      "calcium_mg": 275.72,
+      "potassium_mg": 322.08
      },
      {
       "fdc_id": 168894,
@@ -281,7 +306,9 @@
       "sugar_g": 0.06,
       "sat_fat_g": 0.04,
       "sodium_mg": 0.47,
-      "cholesterol_mg": 0.0
+      "cholesterol_mg": 0.0,
+      "calcium_mg": 3.52,
+      "potassium_mg": 25.08
      },
      {
       "fdc_id": 2263890,
@@ -292,10 +319,12 @@
       "fat_g": 0.18,
       "carb_g": 22.91,
       "fiber_g": null,
-      "sugar_g": null,
+      "sugar_g": 19.66,
       "sat_fat_g": null,
       "sodium_mg": 7.94,
-      "cholesterol_mg": null
+      "cholesterol_mg": null,
+      "calcium_mg": 11.53,
+      "potassium_mg": 260.14
      },
      {
       "fdc_id": 170273,
@@ -309,7 +338,9 @@
       "sugar_g": 2.01,
       "sat_fat_g": 2.05,
       "sodium_mg": 1.67,
-      "cholesterol_mg": 0.25
+      "cholesterol_mg": 0.25,
+      "calcium_mg": 6.1,
+      "potassium_mg": 59.78
      },
      {
       "fdc_id": 170393,
@@ -323,7 +354,9 @@
       "sugar_g": 2.61,
       "sat_fat_g": 0.02,
       "sodium_mg": 37.95,
-      "cholesterol_mg": 0.0
+      "cholesterol_mg": 0.0,
+      "calcium_mg": 18.15,
+      "potassium_mg": 176.0
      },
      {
       "fdc_id": 2709660,
@@ -337,7 +370,9 @@
       "sugar_g": 2.85,
       "sat_fat_g": 0.02,
       "sodium_mg": 45.0,
-      "cholesterol_mg": 0.0
+      "cholesterol_mg": 0.0,
+      "calcium_mg": 21.6,
+      "potassium_mg": 154.8
      }
     ],
     "totals": {
@@ -346,10 +381,12 @@
      "fat_g": 21.54,
      "carb_g": 81.27,
      "fiber_g": 4.82,
-     "sugar_g": 34.41,
+     "sugar_g": 54.07,
      "sat_fat_g": 12.04,
      "sodium_mg": 321.93,
-     "cholesterol_mg": 53.48
+     "cholesterol_mg": 53.48,
+     "calcium_mg": 662.43,
+     "potassium_mg": 1378.48
     }
    }
   },
@@ -385,10 +422,12 @@
       "fat_g": 0.27,
       "carb_g": 34.36,
       "fiber_g": null,
-      "sugar_g": null,
+      "sugar_g": 29.49,
       "sat_fat_g": null,
       "sodium_mg": 11.91,
-      "cholesterol_mg": null
+      "cholesterol_mg": null,
+      "calcium_mg": 17.3,
+      "potassium_mg": 390.2
      },
      {
       "fdc_id": 172187,
@@ -402,7 +441,9 @@
       "sugar_g": 0.85,
       "sat_fat_g": 2.03,
       "sodium_mg": 88.45,
-      "cholesterol_mg": 168.97
+      "cholesterol_mg": 168.97,
+      "calcium_mg": 40.26,
+      "potassium_mg": 80.52
      },
      {
       "fdc_id": 2263890,
@@ -413,10 +454,12 @@
       "fat_g": 0.09,
       "carb_g": 11.45,
       "fiber_g": null,
-      "sugar_g": null,
+      "sugar_g": 9.83,
       "sat_fat_g": null,
       "sodium_mg": 3.97,
-      "cholesterol_mg": null
+      "cholesterol_mg": null,
+      "calcium_mg": 5.77,
+      "potassium_mg": 130.07
      }
     ],
     "totals": {
@@ -424,9 +467,11 @@
      "protein_g": 8.16,
      "fat_g": 7.06,
      "carb_g": 46.79,
+     "sugar_g": 40.17,
      "sodium_mg": 104.33,
+     "calcium_mg": 63.33,
+     "potassium_mg": 600.79,
      "fiber_g": 0.0,
-     "sugar_g": 0.85,
      "sat_fat_g": 2.03,
      "cholesterol_mg": 168.97
     }
@@ -510,7 +555,9 @@
       "sugar_g": 1.7,
       "sat_fat_g": 4.06,
       "sodium_mg": 176.9,
-      "cholesterol_mg": 337.94
+      "cholesterol_mg": 337.94,
+      "calcium_mg": 80.52,
+      "potassium_mg": 161.04
      },
      {
       "fdc_id": 170393,
@@ -524,7 +571,9 @@
       "sugar_g": 0.28,
       "sat_fat_g": 0.0,
       "sodium_mg": 4.14,
-      "cholesterol_mg": 0.0
+      "cholesterol_mg": 0.0,
+      "calcium_mg": 1.98,
+      "potassium_mg": 19.2
      },
      {
       "fdc_id": 170393,
@@ -538,7 +587,9 @@
       "sugar_g": 2.37,
       "sat_fat_g": 0.01,
       "sodium_mg": 34.5,
-      "cholesterol_mg": 0.0
+      "cholesterol_mg": 0.0,
+      "calcium_mg": 16.5,
+      "potassium_mg": 160.0
      },
      {
       "fdc_id": 170393,
@@ -552,7 +603,9 @@
       "sugar_g": 4.34,
       "sat_fat_g": 0.03,
       "sodium_mg": 63.13,
-      "cholesterol_mg": 0.0
+      "cholesterol_mg": 0.0,
+      "calcium_mg": 30.2,
+      "potassium_mg": 292.8
      }
     ],
     "totals": {
@@ -564,7 +617,9 @@
      "sugar_g": 8.69,
      "sat_fat_g": 4.1,
      "sodium_mg": 278.67,
-     "cholesterol_mg": 337.94
+     "cholesterol_mg": 337.94,
+     "calcium_mg": 129.2,
+     "potassium_mg": 633.04
     }
    }
   },
@@ -606,7 +661,9 @@
       "sugar_g": 3.34,
       "sat_fat_g": 7.99,
       "sodium_mg": 348.0,
-      "cholesterol_mg": 664.8
+      "cholesterol_mg": 664.8,
+      "calcium_mg": 158.4,
+      "potassium_mg": 316.8
      },
      {
       "fdc_id": 172187,
@@ -620,7 +677,9 @@
       "sugar_g": 3.34,
       "sat_fat_g": 7.99,
       "sodium_mg": 348.0,
-      "cholesterol_mg": 664.8
+      "cholesterol_mg": 664.8,
+      "calcium_mg": 158.4,
+      "potassium_mg": 316.8
      }
     ],
     "totals": {
@@ -632,7 +691,9 @@
      "sugar_g": 6.68,
      "sat_fat_g": 15.98,
      "sodium_mg": 696.0,
-     "cholesterol_mg": 1329.6
+     "cholesterol_mg": 1329.6,
+     "calcium_mg": 316.8,
+     "potassium_mg": 633.6
     }
    }
   },
@@ -666,7 +727,9 @@
      "sugar_g": 21.76,
      "sat_fat_g": 0.07,
      "sodium_mg": 6.5,
-     "cholesterol_mg": 0.0
+     "cholesterol_mg": 0.0,
+     "calcium_mg": 13.0,
+     "potassium_mg": 291.2
     },
     "alternatives": [
      {
@@ -738,7 +801,9 @@
      "sugar_g": 14.37,
      "sat_fat_g": 5.56,
      "sodium_mg": 7.2,
-     "cholesterol_mg": 2.4
+     "cholesterol_mg": 2.4,
+     "calcium_mg": 16.8,
+     "potassium_mg": 167.7
     },
     "alternatives": [
      {
@@ -780,7 +845,9 @@
      "sugar_g": 1.05,
      "sat_fat_g": 0.17,
      "sodium_mg": 633.76,
-     "cholesterol_mg": 0.0
+     "cholesterol_mg": 0.0,
+     "calcium_mg": 9.69,
+     "potassium_mg": 35.7
     },
     "alternatives": [
      {
@@ -1203,7 +1270,9 @@
      "sugar_g": 6.77,
      "sat_fat_g": 1.6320000000000001,
      "sodium_mg": 59.5,
-     "cholesterol_mg": 22.1
+     "cholesterol_mg": 22.1,
+     "calcium_mg": 170.0,
+     "potassium_mg": 239.7
     }
    ]
   },
@@ -1233,7 +1302,9 @@
      "sugar_g": 4.130999999999999,
      "sat_fat_g": 7.35,
      "sodium_mg": 6.0,
-     "cholesterol_mg": 0.9
+     "cholesterol_mg": 0.9,
+     "calcium_mg": 21.9,
+     "potassium_mg": 214.5
     }
    ]
   },
@@ -1261,10 +1332,12 @@
      "fat_g": 0.0,
      "carb_g": 0.0,
      "fiber_g": null,
-     "sugar_g": null,
+     "sugar_g": 0.0,
      "sat_fat_g": null,
      "sodium_mg": 7.0,
-     "cholesterol_mg": null
+     "cholesterol_mg": null,
+     "calcium_mg": 10.17,
+     "potassium_mg": 229.4
     }
    ]
   },
@@ -1299,7 +1372,9 @@
      "sugar_g": 1.7,
      "sat_fat_g": 4.06,
      "sodium_mg": 176.9,
-     "cholesterol_mg": 337.94
+     "cholesterol_mg": 337.94,
+     "calcium_mg": 80.52,
+     "potassium_mg": 161.04
     },
     {
      "fdc_id": 170273,
@@ -1313,7 +1388,9 @@
      "sugar_g": 7.2,
      "sat_fat_g": 3.675,
      "sodium_mg": 6.0,
-     "cholesterol_mg": 0.9
+     "cholesterol_mg": 0.9,
+     "calcium_mg": 21.9,
+     "potassium_mg": 214.5
     }
    ]
   },
@@ -1354,7 +1431,9 @@
      "sugar_g": 1.4675907052588664,
      "sat_fat_g": 2.6115980432123926,
      "sodium_mg": 2.1274969425193637,
-     "cholesterol_mg": 0.31848756624541374
+     "cholesterol_mg": 0.31848756624541374,
+     "calcium_mg": 7.771096616388095,
+     "potassium_mg": 76.15674684060333
     },
     {
      "fdc_id": 170273,
@@ -1368,7 +1447,9 @@
      "sugar_g": 13.6,
      "sat_fat_g": 15.279000000000002,
      "sodium_mg": 11.34,
-     "cholesterol_mg": 1.7
+     "cholesterol_mg": 1.7,
+     "calcium_mg": 41.39,
+     "potassium_mg": 405.4
     }
    ]
   },
@@ -1419,7 +1500,9 @@
      "sugar_g": null,
      "sat_fat_g": 1.79,
      "sodium_mg": 1875.0,
-     "cholesterol_mg": null
+     "cholesterol_mg": null,
+     "calcium_mg": null,
+     "potassium_mg": null
     },
     "portions": [
      {
@@ -1470,10 +1553,12 @@
      "fat_g": 0.16,
      "carb_g": 18.22,
      "fiber_g": 0.0,
-     "sugar_g": 0.07,
+     "sugar_g": 15.65,
      "sat_fat_g": 0.0,
      "sodium_mg": 23.19,
-     "cholesterol_mg": 0.0
+     "cholesterol_mg": 0.0,
+     "calcium_mg": 9.85,
+     "potassium_mg": 222.64
     },
     "portions": [
      {
@@ -1509,10 +1594,12 @@
      "fat_g": 0.27,
      "carb_g": 30.42,
      "fiber_g": 0.0,
-     "sugar_g": 0.12,
+     "sugar_g": 26.13,
      "sat_fat_g": 0.0,
      "sodium_mg": 38.72,
-     "cholesterol_mg": 0.0
+     "cholesterol_mg": 0.0,
+     "calcium_mg": 16.45,
+     "potassium_mg": 371.81
     }
    }
   },
@@ -1544,10 +1631,12 @@
      "fat_g": 0.07,
      "carb_g": 7.61,
      "fiber_g": 0.0,
-     "sugar_g": 0.04,
+     "sugar_g": 6.54,
      "sat_fat_g": 0.0,
      "sodium_mg": 10.93,
-     "cholesterol_mg": 0.0
+     "cholesterol_mg": 0.0,
+     "calcium_mg": 4.17,
+     "potassium_mg": 94.17
     },
     "portions": [
      {
@@ -1583,10 +1672,12 @@
      "fat_g": 0.27,
      "carb_g": 30.45,
      "fiber_g": 0.0,
-     "sugar_g": 0.14,
+     "sugar_g": 26.15,
      "sat_fat_g": 0.0,
      "sodium_mg": 43.7,
-     "cholesterol_mg": 0.0
+     "cholesterol_mg": 0.0,
+     "calcium_mg": 16.66,
+     "potassium_mg": 376.7
     }
    }
   },
@@ -1632,7 +1723,9 @@
      "sugar_g": null,
      "sat_fat_g": null,
      "sodium_mg": 1750.0,
-     "cholesterol_mg": null
+     "cholesterol_mg": null,
+     "calcium_mg": null,
+     "potassium_mg": null
     },
     "portions": [
      {
@@ -1697,10 +1790,12 @@
      "fat_g": 0.27,
      "carb_g": 30.45,
      "fiber_g": 0.0,
-     "sugar_g": 0.14,
+     "sugar_g": 26.15,
      "sat_fat_g": 0.0,
      "sodium_mg": 43.7,
-     "cholesterol_mg": 0.0
+     "cholesterol_mg": 0.0,
+     "calcium_mg": 16.66,
+     "potassium_mg": 376.7
     },
     {
      "fdc_id": -4,
@@ -1717,7 +1812,9 @@
      "sugar_g": null,
      "sat_fat_g": null,
      "sodium_mg": 980.0,
-     "cholesterol_mg": null
+     "cholesterol_mg": null,
+     "calcium_mg": null,
+     "potassium_mg": null
     }
    ]
   },
@@ -1774,7 +1871,9 @@
      "sugar_g": null,
      "sat_fat_g": null,
      "sodium_mg": null,
-     "cholesterol_mg": null
+     "cholesterol_mg": null,
+     "calcium_mg": null,
+     "potassium_mg": null
     },
     "portions": [
      {
@@ -2137,7 +2236,9 @@
      "sugar_g": null,
      "sat_fat_g": null,
      "sodium_mg": null,
-     "cholesterol_mg": null
+     "cholesterol_mg": null,
+     "calcium_mg": null,
+     "potassium_mg": null
     },
     {
      "fdc_id": -3,
@@ -2177,10 +2278,12 @@
      "fat_g": 0.27,
      "carb_g": 30.45,
      "fiber_g": 0.0,
-     "sugar_g": 0.14,
+     "sugar_g": 26.15,
      "sat_fat_g": 0.0,
      "sodium_mg": 43.7,
-     "cholesterol_mg": 0.0
+     "cholesterol_mg": 0.0,
+     "calcium_mg": 16.66,
+     "potassium_mg": 376.7
     },
     {
      "fdc_id": -4,
@@ -2197,7 +2300,9 @@
      "sugar_g": null,
      "sat_fat_g": null,
      "sodium_mg": 980.0,
-     "cholesterol_mg": null
+     "cholesterol_mg": null,
+     "calcium_mg": null,
+     "potassium_mg": null
     }
    ]
   }

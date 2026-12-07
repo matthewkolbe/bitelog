@@ -9,6 +9,7 @@ struct EntryDetail: View {
     let change: () -> Void
     let saveRecipe: () -> Void
     let edit: (LogDB.Item) -> Void
+    @AppStorage(Tracked.defaultsKey) private var tracked = ""
     @State private var confirmDelete = false
     @State private var actionError: String?
 
@@ -73,10 +74,13 @@ struct EntryDetail: View {
             Button { edit(it) } label: { ItemRow(item: it) }.foregroundStyle(.primary)
         }
         if e.items.count > 1 {
-            HStack {
-                Text("P \(fmt(e.total("protein_g"))) · F \(fmt(e.total("fat_g"))) · C \(fmt(e.total("carb_g")))")
-                Spacer()
-                Text("\(Int(e.kcal.rounded())) kcal").fontWeight(.semibold)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack {
+                    Text("P \(fmt(e.total("protein_g"))) · F \(fmt(e.total("fat_g"))) · C \(fmt(e.total("carb_g")))")
+                    Spacer()
+                    Text("\(Int(e.kcal.rounded())) kcal").fontWeight(.semibold)
+                }
+                if let t = Tracked.summary(Tracked.picked(tracked), e.items.map(\.values)) { Text(t).font(.caption) }
             }
             .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
         }
@@ -105,6 +109,7 @@ struct EntryDetail: View {
 
 struct ItemRow: View {
     let item: LogDB.Item
+    @AppStorage(Tracked.defaultsKey) private var tracked = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -117,6 +122,10 @@ struct ItemRow: View {
                 .font(.caption).foregroundStyle(.secondary)
             Text("P \(fmt(v("protein_g"))) · F \(fmt(v("fat_g"))) · C \(fmt(v("carb_g")))")
                 .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            if let t = Tracked.summary(Tracked.picked(tracked), [item.values]) {
+                Text(t).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            }
+            if let d = item.dish { Text("From \(d)").font(.caption).foregroundStyle(.secondary) }
             if let n = item.note { Text(n).font(.caption).foregroundStyle(.secondary) }
             if let a = item.adjust { Text(adjustText(a)).font(.caption).foregroundStyle(.blue) }
         }

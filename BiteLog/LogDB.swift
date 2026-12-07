@@ -79,6 +79,9 @@ final class LogDB {
         let adjust: Nutrition.Adjust?
         /// For `grams`, every `FoodDB.nutrientKeys` key present.
         let values: FoodDB.Nutrients
+        /// Leftovers: what the user called the earlier food it came from
+        /// ("last night's stir fry").
+        var dish: String? = nil
     }
 
     /// What `replaceItems` stores for one item.
@@ -91,6 +94,7 @@ final class LogDB {
         let note: String?
         let adjust: Nutrition.Adjust?
         let values: FoodDB.Nutrients
+        var dish: String? = nil
     }
 
     static let schema = """
@@ -127,6 +131,7 @@ final class LogDB {
             basis       TEXT NOT NULL,         -- weighed | portion | estimated
             note        TEXT,                  -- the model's assumption, if any
             adjust      TEXT,                  -- JSON Nutrition.Adjust: the user's version of the food
+            dish        TEXT,                  -- leftovers: what the user called the earlier food it came from
             \(FoodDB.nutrientKeys.map { "\($0) REAL" }.joined(separator: ", "))
         );
         CREATE INDEX IF NOT EXISTS item_entry ON item(entry_id);
@@ -135,6 +140,14 @@ final class LogDB {
     private let db: SQLite
     /// Bumped on every write, so views that read the log redraw.
     private(set) var revision = 0
+
+    /// Nutrients added to items after the first release, by the log version
+    /// (PRAGMA user_version) that has them filled in.
+    static let addedNutrients: [(version: Int, keys: [String])] = [(1, ["calcium_mg", "potassium_mg"])]
+
+    /// Nutrients this log's items don't have filled in yet: empty until
+    /// `fillUnfilled` computes them from the foods.
+    private(set) var unfilled: [String] = []
 
     init(path: String) throws {
         db = try SQLite(path: path, readOnly: false)
@@ -145,6 +158,11 @@ final class LogDB {
 
     /// Columns added since a log was created.
     private func migrate() throws {
+        let itemCols = Set(try db.columns("main", "item"))
+        if !itemCols.contains("dish") { try db.execute("ALTER TABLE item ADD COLUMN dish TEXT") }
+        for k in FoodDB.nutrientKeys where !itemCols.contains(k) { try db.execute("ALTER TABLE item ADD COLUMN \(k) REAL") }
+        let version = try db.rows("PRAGMA user_version").first?["user_version"]?.int ?? 0
+        unfilled = Self.addedNutrients.filter { $0.version > version }.flatMap(\.keys)
         if !(try db.columns("main", "entry")).contains("alternatives") {
             try db.execute("ALTER TABLE entry ADD COLUMN alternatives TEXT")
         }
@@ -200,7 +218,7 @@ final class LogDB {
 
     /// Replaces one item's food, amount and numbers (an edit by hand).
     func setItem(_ itemID: Int64, _ it: NewItem) throws {
-        let cols = ["fdc_id", "description", "said", "grams", "basis", "note", "adjust"] + FoodDB.nutrientKeys
+        let cols = ["fdc_id", "description", "said", "grams", "basis", "note", "adjust", "dish"] + FoodDB.nutrientKeys
         try db.run("UPDATE item SET \(cols.map { "\($0)=?" }.joined(separator: ", ")) WHERE id=?", try values(it) + [.int(itemID)])
         revision += 1
     }
@@ -213,12 +231,14 @@ final class LogDB {
     private func values(_ it: NewItem) throws -> [SQLite.Value] {
         let adjust = try it.adjust.map { String(decoding: try JSONEncoder().encode($0), as: UTF8.self) }
         return [.int(Int64(it.fdcID)), .text(it.description), it.said.map(SQLite.Value.text) ?? .null, .real(it.grams),
-                .text(it.basis), it.note.map(SQLite.Value.text) ?? .null, adjust.map(SQLite.Value.text) ?? .null]
+                .text(it.basis), it.note.map(SQLite.Value.text) ?? .null, adjust.map(SQLite.Value.text) ?? .null,
+                it.dish.map(SQLite.Value.text) ?? .null]
             + FoodDB.nutrientKeys.map { k in (it.values[k] ?? nil).map(SQLite.Value.real) ?? .null }
     }
 
     private func insertItem(_ entryID: Int64, ord: Int, _ it: NewItem) throws {
-        let cols = ["entry_id", "ord", "fdc_id", "description", "said", "grams", "basis", "note", "adjust"] + FoodDB.nutrientKeys
+        let cols = ["entry_id", "ord", "fdc_id", "description", "said", "grams", "basis", "note", "adjust", "dish"]
+            + FoodDB.nutrientKeys
         try db.run("INSERT INTO item(\(cols.joined(separator: ", "))) VALUES (\(cols.map { _ in "?" }.joined(separator: ",")))",
                    [.int(entryID), .int(Int64(ord))] + values(it))
     }
@@ -235,8 +255,6 @@ final class LogDB {
     }
 
     func replaceItems(_ entryID: Int64, _ items: [NewItem]) throws {
-        let cols = ["entry_id", "ord", "fdc_id", "description", "said", "grams", "basis", "note", "adjust"]
-            + FoodDB.nutrientKeys
         try db.transaction {
             try db.run("DELETE FROM item WHERE entry_id=?", [.int(entryID)])
             for (i, it) in items.enumerated() { try insertItem(entryID, ord: i, it) }
@@ -309,12 +327,35 @@ final class LogDB {
         try db.rows("SELECT * FROM entry WHERE day=? ORDER BY created_at", [.text(day)]).map(entry)
     }
 
-    /// The day's totals over all its items; a nutrient no item has is 0.
-    func totals(day: String) throws -> [String: Double] {
-        let sums = FoodDB.nutrientKeys.map { "COALESCE(SUM(i.\($0)), 0) AS \($0)" }.joined(separator: ", ")
-        let row = try db.rows("SELECT \(sums) FROM entry e JOIN item i ON i.entry_id = e.id WHERE e.day=?",
-                              [.text(day)]).first ?? [:]
-        return Dictionary(uniqueKeysWithValues: FoodDB.nutrientKeys.map { ($0, row[$0]?.double ?? 0) })
+    /// Sums over items, and for each tracked nutrient how many items have no value for it.
+    struct Totals: Equatable {
+        /// Every `FoodDB.nutrientKeys` and `Tracked` key: the sum of the items
+        /// that have it (0 when none do).
+        var values: [String: Double] = [:]
+        /// Tracked keys: items without a value, not counted in the sum.
+        var unknown: [String: Int] = [:]
+        var items = 0
+        subscript(_ k: String) -> Double? { values[k] }
+    }
+
+    private static var totalsColumns: String {
+        (FoodDB.nutrientKeys.filter { !Tracked.all.map(\.key).contains($0) }.map { "COALESCE(SUM(i.\($0)), 0) AS \($0)" }
+         + Tracked.all.map { "COALESCE(SUM(\(Tracked.sql($0.key))), 0) AS \($0.key), "
+                             + "SUM(i.id IS NOT NULL AND \(Tracked.sql($0.key)) IS NULL) AS unknown_\($0.key)" })
+            .joined(separator: ", ") + ", COUNT(i.id) AS item_count"
+    }
+
+    private static func totals(_ row: SQLite.Row) -> Totals {
+        let keys = FoodDB.nutrientKeys + Tracked.all.map(\.key).filter { !FoodDB.nutrientKeys.contains($0) }
+        return Totals(values: Dictionary(uniqueKeysWithValues: keys.map { ($0, row[$0]?.double ?? 0) }),
+                      unknown: Dictionary(uniqueKeysWithValues: Tracked.all.map { ($0.key, row["unknown_\($0.key)"]?.int ?? 0) }),
+                      items: row["item_count"]?.int ?? 0)
+    }
+
+    /// The day's totals over all its items.
+    func totals(day: String) throws -> Totals {
+        try db.rows("SELECT \(Self.totalsColumns) FROM entry e JOIN item i ON i.entry_id = e.id WHERE e.day=?",
+                    [.text(day)]).first.map(Self.totals) ?? Totals()
     }
 
     /// Entries the model still has to process, oldest first: queued, or cut off
@@ -327,19 +368,21 @@ final class LogDB {
     struct DayTotal: Identifiable, Equatable {
         let day: String
         let entries: Int
-        let kcal, proteinG, fatG, carbG: Double
+        let totals: Totals
         var id: String { day }
+        var kcal: Double { totals["kcal"] ?? 0 }
+        var proteinG: Double { totals["protein_g"] ?? 0 }
+        var fatG: Double { totals["fat_g"] ?? 0 }
+        var carbG: Double { totals["carb_g"] ?? 0 }
     }
 
     /// Per-day totals, newest first (days with any entry).
     func days(limit: Int) throws -> [DayTotal] {
         try db.rows("""
-            SELECT e.day, COUNT(DISTINCT e.id) AS entries, COALESCE(SUM(i.kcal), 0) AS kcal,
-            COALESCE(SUM(i.protein_g), 0) AS p, COALESCE(SUM(i.fat_g), 0) AS f, COALESCE(SUM(i.carb_g), 0) AS c
+            SELECT e.day, COUNT(DISTINCT e.id) AS entries, \(Self.totalsColumns)
             FROM entry e LEFT JOIN item i ON i.entry_id = e.id GROUP BY e.day ORDER BY e.day DESC LIMIT ?
             """, [.int(Int64(limit))]).map {
-            DayTotal(day: $0["day"]?.string ?? "", entries: $0["entries"]?.int ?? 0, kcal: $0["kcal"]?.double ?? 0,
-                     proteinG: $0["p"]?.double ?? 0, fatG: $0["f"]?.double ?? 0, carbG: $0["c"]?.double ?? 0)
+            DayTotal(day: $0["day"]?.string ?? "", entries: $0["entries"]?.int ?? 0, totals: Self.totals($0))
         }
     }
 
@@ -348,7 +391,17 @@ final class LogDB {
              said: i["said"]?.string, grams: i["grams"]?.double ?? 0, basis: i["basis"]?.string ?? "",
              note: i["note"]?.string,
              adjust: try i["adjust"]?.string.map { try JSONDecoder().decode(Nutrition.Adjust.self, from: Data($0.utf8)) },
-             values: Dictionary(uniqueKeysWithValues: FoodDB.nutrientKeys.map { ($0, i[$0]?.double) }))
+             values: Dictionary(uniqueKeysWithValues: FoodDB.nutrientKeys.map { ($0, i[$0]?.double) }),
+             dish: i["dish"]?.string)
+    }
+
+    /// Logged entries of the days `from` through `to` (YYYY-MM-DD), newest
+    /// first, other than `id` and none recorded after `before`.
+    func logged(from: String, to: String, excluding id: Int64, before: Date) throws -> [Entry] {
+        try db.rows("""
+            SELECT * FROM entry WHERE status = 'done' AND day >= ? AND day <= ? AND id != ? AND created_at <= ?
+            ORDER BY day DESC, created_at DESC, id DESC
+            """, [.text(from), .text(to), .int(id), .real(before.timeIntervalSince1970)]).map(entry)
     }
 
     /// Items of logged entries recorded in [since, before), other than this
@@ -374,7 +427,8 @@ final class LogDB {
                      error: r["error"]?.string, meal: r["meal"]?.string, model: r["model"]?.string,
                      edits: try r["edits"]?.string.map { try JSONDecoder().decode([String].self, from: Data($0.utf8)) } ?? [],
                      pendingEdit: r["pending_edit"]?.string, useProfile: r["use_profile"]?.string.flatMap(UUID.init),
-                     title: r["title"]?.string, forDay: r["for_day"]?.string, items: items)
+                     title: r["title"]?.string, forDay: r["for_day"]?.string,
+                     items: items)
     }
 
     // MARK: - export and load
@@ -392,10 +446,44 @@ final class LogDB {
         try out.execute("PRAGMA journal_mode = DELETE; PRAGMA secure_delete = ON; UPDATE entry SET model = NULL, use_profile = NULL; VACUUM;")
     }
 
-    /// Replaces the whole log with another log file's.
-    func replaceAll(from url: URL) throws {
+    /// Replaces the whole log with another log file's. An older export lacks
+    /// the newer nutrients: they're computed from `foods`, as the app's own were.
+    func replaceAll(from url: URL, foods: FoodDB) throws {
         defer { revision += 1 }
+        let missing = Set(FoodDB.nutrientKeys).subtracting(try SQLite(path: url.path, readOnly: true).columns("main", "item"))
+        // marked unfilled first: if the app stops before the fill, the next launch does it
+        if !missing.isEmpty { try db.execute("PRAGMA user_version = 0") }
         try db.replaceRows("main", tables: ["entry", "item"], from: url.path)
+        unfilled = FoodDB.nutrientKeys.filter(missing.contains)
+        try fillUnfilled(from: foods)
+    }
+
+    /// Computes nutrients the items were logged without (added to the app
+    /// since): each item's food, per 100 g, times its grams. Versions don't
+    /// touch them: a version only changes `Nutrition.adjustable` nutrients.
+    func fillNutrients(_ keys: [String], from foods: FoodDB) throws {
+        guard !keys.isEmpty else { return }
+        precondition(Set(keys).isDisjoint(with: Nutrition.adjustable) && !keys.contains("kcal"),
+                     "a version may change \(keys); refill from the version, not the food")
+        defer { revision += 1 }
+        let rows = try db.rows("SELECT id, fdc_id, grams FROM item")
+        var per: [Int: FoodDB.Nutrients] = [:]
+        try db.transaction {
+            for r in rows {
+                guard let id = r["fdc_id"]?.int, let grams = r["grams"]?.double else { continue }
+                if per[id] == nil { per[id] = try foods.food(id).per100g }
+                try db.run("UPDATE item SET \(keys.map { "\($0)=?" }.joined(separator: ", ")) WHERE id=?",
+                           keys.map { k in (per[id]![k] ?? nil).map { .real(round2($0 * grams / 100)) } ?? .null }
+                           + [r["id"] ?? .null])
+            }
+        }
+    }
+
+    /// Fills what `init` found missing (see `unfilled`).
+    func fillUnfilled(from foods: FoodDB) throws {
+        try fillNutrients(unfilled, from: foods)
+        try db.execute("PRAGMA user_version = \(Self.addedNutrients.map(\.version).max() ?? 0)")
+        unfilled = []
     }
 
     /// Every media file name the log refers to.

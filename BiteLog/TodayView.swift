@@ -357,9 +357,10 @@ struct PhotoEntrySheet: View {
 }
 
 struct TotalsView: View {
-    let totals: [String: Double]
+    let totals: LogDB.Totals
     @AppStorage(Goals.kcalKey) private var kcalGoal = 0.0
     @AppStorage(Goals.proteinKey) private var proteinGoal = 0.0
+    @AppStorage(Tracked.defaultsKey) private var tracked = ""
 
     var body: some View {
         let kcal = totals["kcal"] ?? 0
@@ -370,7 +371,7 @@ struct TotalsView: View {
                     Text(kcalGoal > 0 ? "of \(Int(kcalGoal)) kcal" : "kcal").foregroundStyle(.secondary)
                 }
                 Spacer()
-                MacroRing(totals: totals).frame(width: 56, height: 56)
+                MacroRing(totals: totals.values).frame(width: 56, height: 56)
             }
             if kcalGoal > 0 {
                 ProgressView(value: min(kcal, kcalGoal), total: kcalGoal).tint(kcal > kcalGoal ? .red : .accentColor)
@@ -382,6 +383,26 @@ struct TotalsView: View {
                 macro("Protein", "protein_g", goal: proteinGoal)
                 macro("Fat", "fat_g")
                 macro("Carbs", "carb_g")
+            }
+            let picked = Tracked.picked(tracked)
+            if !picked.isEmpty {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3), alignment: .leading,
+                          spacing: 8) {
+                    ForEach(picked) { n in
+                        let unknown = totals.unknown[n.key] ?? 0
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(n.name).font(.caption).foregroundStyle(.secondary)
+                            Text(unknown > 0 && unknown == totals.items ? "no data"
+                                 : (unknown > 0 ? "≥ " : "") + Tracked.text(n, totals[n.key] ?? 0))
+                                .font(.subheadline.monospacedDigit())
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                if picked.contains(where: { (totals.unknown[$0.key] ?? 0) > 0 }) {
+                    Text("≥: some foods have no value for it in the food database.")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
             }
         }
     }
@@ -513,6 +534,7 @@ struct EntryRow: View {
 struct HistoryView: View {
     let log: LogDB
     let open: (String) -> Void
+    @AppStorage(Tracked.defaultsKey) private var tracked = ""
     var body: some View {
         let _ = log.revision
         List {
@@ -530,6 +552,13 @@ struct HistoryView: View {
                                     macro("protein_g", d.proteinG)
                                     macro("fat_g", d.fatG)
                                     macro("carb_g", d.carbG)
+                                }
+                                let picked = Tracked.picked(tracked)
+                                if !picked.isEmpty && d.totals.items > 0 {
+                                    Text(picked.map { Tracked.text($0, sum: d.totals[$0.key] ?? 0,
+                                                                   unknown: d.totals.unknown[$0.key] ?? 0, of: d.totals.items) }
+                                        .joined(separator: " · "))
+                                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                                 }
                             }
                             Spacer()

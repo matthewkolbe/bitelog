@@ -87,7 +87,8 @@ struct ProductForm: View {
 
     static let main = [("kcal", "Calories"), ("protein_g", "Protein (g)"), ("fat_g", "Fat (g)"), ("carb_g", "Carbs (g)")]
     static let more = [("fiber_g", "Fiber (g)"), ("sugar_g", "Sugars (g)"), ("sat_fat_g", "Sat. fat (g)"),
-                       ("sodium_mg", "Sodium (mg)"), ("cholesterol_mg", "Cholesterol (mg)")]
+                       ("sodium_mg", "Sodium (mg)"), ("cholesterol_mg", "Cholesterol (mg)"),
+                       ("calcium_mg", "Calcium (mg)"), ("potassium_mg", "Potassium (mg)")]
 
     var body: some View {
         Form {

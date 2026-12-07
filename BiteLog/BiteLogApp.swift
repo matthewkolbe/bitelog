@@ -42,6 +42,8 @@ struct AppModel {
         try AppFiles.resetUITestFiles()
         let foods = try FoodDB.app()
         let log = try LogDB.app()
+        // nutrients added since items were logged (recipes got theirs when the foods opened)
+        try log.fillUnfilled(from: foods)
         let profiles = try ProfileStore.app()
         let client = LLMClient()
         let logger = Logger(foods: foods, log: log, brain: try Brain.bundled(), client: client, profiles: profiles)

@@ -119,7 +119,7 @@ enum Backup {
             }
             try foods.replaceCustom(from: o.dir.appendingPathComponent("custom_foods.db"))
             do {
-                try log.replaceAll(from: o.dir.appendingPathComponent("log.db"))
+                try log.replaceAll(from: o.dir.appendingPathComponent("log.db"), foods: foods)
             } catch {
                 try foods.replaceCustom(from: undo)
                 throw error

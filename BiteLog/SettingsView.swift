@@ -11,6 +11,7 @@ struct SettingsView: View {
     @AppStorage(Goals.kcalKey) private var kcalGoal = 0.0
     @AppStorage(Goals.proteinKey) private var proteinGoal = 0.0
     @AppStorage(Logger.recentFoodsKey) private var recentFoods = false
+    @AppStorage(Tracked.defaultsKey) private var tracked = ""
 
     var body: some View {
         List {
@@ -27,6 +28,27 @@ struct SettingsView: View {
                 Text("Daily targets")
             } footer: {
                 Text("Optional. Set one and the day's summary shows a bar toward it; leave it empty and you see just the numbers.")
+            }
+
+            Section {
+                ForEach(Tracked.all) { n in
+                    let on = Tracked.picked(tracked).contains(n)
+                    Button { tracked = Tracked.toggled(tracked, n.key) } label: {
+                        HStack {
+                            Text(n.name).foregroundStyle(.primary)
+                            Spacer()
+                            if on { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                        }
+                        .contentShape(.rect)
+                    }
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            } header: {
+                Text("Also track")
+            } footer: {
+                Text("Shown with calories and macros in the day's totals, each entry and each food. Net carbs are carbs "
+                     + "minus fiber. Sugar is all sugar, natural and added: the food database doesn't report added "
+                     + "sugar. ≥ means some foods have no value for it.")
             }
 
             DataSection(model: model)

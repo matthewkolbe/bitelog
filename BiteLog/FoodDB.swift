@@ -98,9 +98,12 @@ final class FoodDB {
     static let macroCols = ["kcal_100g": "kcal", "protein_g": "protein_g", "fat_g": "fat_g",
                             "carb_g": "carb_g", "fiber_g": "fiber_g", "sugar_g": "sugar_g"]
     /// USDA nutrient id -> output key.
-    static let extra = [1258: "sat_fat_g", 1093: "sodium_mg", 1253: "cholesterol_mg"]
+    static let extra = [1258: "sat_fat_g", 1093: "sodium_mg", 1253: "cholesterol_mg", 1087: "calcium_mg",
+                        1092: "potassium_mg"]
     static let nutrientKeys = ["kcal", "protein_g", "fat_g", "carb_g", "fiber_g", "sugar_g",
-                               "sat_fat_g", "sodium_mg", "cholesterol_mg"]
+                               "sat_fat_g", "sodium_mg", "cholesterol_mg", "calcium_mg", "potassium_mg"]
+    /// Nutrients added to the custom foods table after its first release.
+    static let addedCustom = ["calcium_mg", "potassium_mg"]
     static let category = ["label": "Custom (from package label)",
                            "recipe": "Recipe (household, from its ingredients)"]
 
@@ -125,6 +128,39 @@ final class FoodDB {
         db = try SQLite(path: usda.path, readOnly: true)
         try db.execute("ATTACH DATABASE '\(custom.path.replacingOccurrences(of: "'", with: "''"))' AS custom")
         try db.execute(Self.customSchema)
+        try addColumns()
+    }
+
+    /// Columns a custom foods table made by an older version lacks (the app's
+    /// own, or a loaded export's): added empty, then `fillRecipes` computes them.
+    func addColumns() throws {
+        let have = Set(try db.columns("custom", "food"))
+        for k in Self.addedCustom where !have.contains(k) { try db.execute("ALTER TABLE custom.food ADD COLUMN \(k) REAL") }
+        // user_version 1: recipes have them filled; set after the fill, so an interrupted one runs again
+        if try db.rows("PRAGMA custom.user_version").first?["user_version"]?.int ?? 0 < 1 {
+            try fillRecipes(Self.addedCustom)
+            try db.execute("PRAGMA custom.user_version = 1")
+        }
+    }
+
+    /// Nutrients added after recipes were saved: each recipe's per-100 g value
+    /// from its ingredients, as `addRecipe` computes it (the nutrition server's
+    /// fill_recipes). A label food has none: its label was read without them.
+    func fillRecipes(_ keys: [String]) throws {
+        let recipes = try db.rows("SELECT fdc_id, serving_g, recipe FROM custom.food WHERE kind='recipe'")
+        for r in recipes {
+            guard let text = r["recipe"]?.string, let serving = r["serving_g"]?.double, serving > 0 else { continue }
+            var totals: [String: Double] = [:]
+            for line in try JSON.parse(text)["ingredients"]?.array ?? [] {
+                guard let id = line["fdc_id"]?.int, let grams = line["grams"]?.double else {
+                    throw Failure.invalid("recipe \(r["fdc_id"]?.int ?? 0) has an ingredient without fdc_id and grams")
+                }
+                let per = try food(id).per100g
+                for k in keys { if let v = per[k] ?? nil { totals[k] = round2((totals[k] ?? 0) + round2(v * grams / 100)) } }
+            }
+            try db.run("UPDATE custom.food SET \(keys.map { "\($0)=?" }.joined(separator: ", ")) WHERE fdc_id=?",
+                       keys.map { k in totals[k].map { .real($0 * 100 / serving) } ?? .null } + [r["fdc_id"] ?? .null])
+        }
     }
 
     /// The app's database: the bundled USDA file and custom foods in Application Support.
@@ -162,7 +198,7 @@ final class FoodDB {
         var per: [String: Double?] = [:]
         for (col, key) in Self.macroCols { per.updateValue(f[col]?.double.map(round2), forKey: key) }
         let have = try db.rows(
-            "SELECT nutrient_id, amount FROM food_nutrient WHERE fdc_id=? AND nutrient_id IN (1258, 1093, 1253)",
+            "SELECT nutrient_id, amount FROM food_nutrient WHERE fdc_id=? AND nutrient_id IN (\(Self.extra.keys.sorted().map(String.init).joined(separator: ", ")))",
             [.int(Int64(fdcID))])
         let amounts = Dictionary(uniqueKeysWithValues: have.compactMap { r in
             r["nutrient_id"]?.int.map { ($0, r["amount"]?.double) } })

@@ -116,7 +116,10 @@ extension FoodDB {
     /// alongside the unit it heard are ignored, and an amount with no unit is.
     /// The nutrition server's amount_error.
     static func amountError(grams: Double?, portion: String?, amount: Double?, unit: String?) -> String? {
-        if let unit, amount == nil { return "unit \(pyRepr(unit)) needs an amount: how many of it" }
+        if let unit, amount == nil {
+            return "unit \(pyRepr(unit)) needs an amount: how many of it, e.g. amount 2 with unit \(pyRepr(unit))"
+                + (grams != nil ? "; or leave unit out to use the grams given" : "")
+        }
         if unit == nil && portion == nil && grams == nil {
             return amount.map { "amount \(String(format: "%g", $0)) has no unit: add unit ('g' if it's grams)" }
                 ?? "give grams, a portion, or amount with unit"

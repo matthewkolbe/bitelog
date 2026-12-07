@@ -164,7 +164,16 @@ extension FoodDB {
     func copyCustom(to url: URL) throws { try db.copy("custom", to: url.path) }
 
     /// Replaces every custom food with those in another custom foods file.
-    func replaceCustom(from url: URL) throws { try db.replaceRows("custom", tables: ["food"], from: url.path) }
+    func replaceCustom(from url: URL) throws {
+        // an older export lacks the newer nutrients: its recipes get them computed, as the app's own did
+        let missing = Set(Self.addedCustom).subtracting(try SQLite(path: url.path, readOnly: true).columns("main", "food"))
+        if !missing.isEmpty { try db.execute("PRAGMA custom.user_version = 0") }
+        try db.replaceRows("custom", tables: ["food"], from: url.path)
+        if !missing.isEmpty {
+            try fillRecipes(Self.addedCustom.filter(missing.contains))
+            try db.execute("PRAGMA custom.user_version = 1")
+        }
+    }
 
     /// Checks a loaded export's custom foods; returns how many show in search.
     static func checkCustom(_ url: URL) throws -> Int {

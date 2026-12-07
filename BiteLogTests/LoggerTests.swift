@@ -64,7 +64,7 @@ struct LoggerTests {
         #expect(e.items[0].values["fiber_g"] == .some(nil))
 
         let first = s.requests[0]
-        #expect(first.tools.map(\.name) == ["search_foods", "lookup", "get_food", "log_food", "nothing_to_log"])
+        #expect(first.tools.map(\.name) == ["search_foods", "lookup", "get_food", "past_entries", "log_food", "nothing_to_log"])
         #expect(first.messages.first == .system(logger.brain.system))
         guard case .user(let parts) = first.messages[1], case .text(let said) = parts[0] else {
             Issue.record("no user message"); return

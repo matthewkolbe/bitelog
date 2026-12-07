@@ -154,6 +154,7 @@ final class Logger {
                 var amount: [(String, JSON)] = [("fdc_id", .number(Double(it.fdcID)))]
                 if let s = it.said { amount.append(("said", .string(s))) }
                 amount += [("grams", .number(pyRound(it.grams, 1))), ("basis", .string(it.basis))]
+                if let d = it.dish { amount.append(("leftover_of", .string(d))) }
                 if let n = it.note { amount.append(("note", .string(n))) }
                 if let a = it.adjust {
                     amount.append(("version", .object(["why": .string(a.why), "per_100g": .object(a.per100g.mapValues(JSON.number))])))
@@ -259,6 +260,8 @@ final class Logger {
         switch name {
         case "search_foods", "lookup", "get_food":
             return .result(modelTool(name, args))
+        case "past_entries":
+            return .result(past(args, entry: e, tz: tz))
         case "nothing_to_log":
             _ = try entry(e.id)
             let reason = args["reason"]?.string
@@ -384,11 +387,22 @@ final class Logger {
     private func logFood(_ args: JSON, entry e: LogDB.Entry, tz: TimeZone, edit: String?) throws -> ToolLoop.Outcome {
         func error(_ m: String) -> ToolLoop.Outcome { .result(["error": .string(m)]) }
         let items = args["items"]?.array ?? []
-        guard !items.isEmpty else { return error(Self.noItems(args) + "; use nothing_to_log if nothing was eaten") }
+        let leftovers = args["leftovers"]?.array ?? []
+        guard !items.isEmpty || !leftovers.isEmpty else {
+            return error(Self.noItems(args) + "; use nothing_to_log if nothing was eaten")
+        }
         let checked: [Checked]
         switch check(items, basis: true) {
         case .failure(let f): return error(f.description)
         case .success(let c): checked = c
+        }
+        let current = try entry(e.id)
+        var earlier: [LogDB.NewItem] = []
+        for (i, l) in leftovers.enumerated() {
+            switch fromEntry(l, current: e) {
+            case .failure(let f): return error("leftovers \(i) (\(l["said"]?.string ?? "None")): \(f.description)")
+            case .success(let n): earlier += n
+            }
         }
         let keys = ["fdc_id", "said", "grams", "portion", "quantity", "amount", "unit"]
         for i in items.indices {
@@ -398,16 +412,19 @@ final class Logger {
         }
         let offset = args["day_offset"]?.int ?? 0
         if offset > 0 { return error("day_offset cannot be in the future") }
-        let numbers: [FoodDB.Scaled]
-        switch compute(checked) {
-        case .failure(let f): return error(f.description)
-        case .success(let n): numbers = n
+        var numbers: [FoodDB.Scaled] = []
+        if !checked.isEmpty {
+            switch compute(checked) {
+            case .failure(let f): return error(f.description)
+            case .success(let n): numbers = n
+            }
         }
-        let current = try entry(e.id)
-        try log.replaceItems(e.id, zip(checked, numbers).map { c, n in
+        let logged = zip(checked, numbers).map { c, n in
             LogDB.NewItem(fdcID: c.amount.fdcID, description: n.description, said: c.it["said"]?.string, grams: n.grams,
-                          basis: c.it["basis"]?.string ?? "", note: c.it["note"]?.string, adjust: c.adjust, values: n.values)
-        })
+                          basis: c.it["basis"]?.string ?? "", note: c.it["note"]?.string, adjust: c.adjust,
+                          values: n.values, dish: Self.text(c.it["leftover_of"]))
+        }
+        try log.replaceItems(e.id, logged + earlier)
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = tz
         // logged from an earlier day's page: that day, whatever the model counts
@@ -423,6 +440,131 @@ final class Logger {
                                                  "error": nil, "day": day])
         }
         return .done
+    }
+
+    /// A trimmed, non-empty string, else nil.
+    private static func text(_ j: JSON?) -> String? {
+        guard let s = j?.string?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else { return nil }
+        return s
+    }
+
+    /// The most an item can be of an earlier entry's: past this it's a misread share.
+    static let maxFromFactor = 20.0
+
+    /// One of log_food's leftovers: an earlier entry's items (all, or
+    /// item_ids), each scaled to the amount eaten now. The numbers are the
+    /// stored ones times the factor: the same foods and versions, nothing
+    /// recomputed. They carry the user's name for it as their dish.
+    private func fromEntry(_ f: JSON, current: LogDB.Entry) -> Result<[LogDB.NewItem], Failure> {
+        let it = f
+        func fail(_ m: String) -> Result<[LogDB.NewItem], Failure> { .failure(.init(description: m)) }
+        guard let id = f["entry_id"]?.int else { return fail("entry_id is required: an entry_id from past_entries") }
+        guard id != current.id else { return fail("entry \(id) is this entry; give an earlier one from past_entries") }
+        let source: LogDB.Entry
+        do {
+            guard let e = try log.entry(Int64(id)), e.status == .done, !e.items.isEmpty else {
+                return fail("no logged entry \(id); use an entry_id from past_entries")
+            }
+            source = e
+        } catch {
+            return fail(String(describing: error))
+        }
+        var items = source.items
+        if let ids = f["item_ids"], ids != .null {
+            guard let want = ids.array?.compactMap(\.int), !want.isEmpty, want.count == ids.array?.count else {
+                return fail("item_ids must be item_id numbers from past_entries")
+            }
+            let have = Set(items.map { Int($0.id) })
+            if let bad = want.first(where: { !have.contains($0) }) {
+                return fail("entry \(id) has no item \(bad); its items are \(items.map { String($0.id) }.joined(separator: ", "))")
+            }
+            items = items.filter { want.contains(Int($0.id)) }
+        }
+        guard let factor = f["share"]?.double, factor > 0 else {
+            return fail("share is required: the amount eaten now / the amount that entry's items were, more than 0")
+        }
+        guard factor <= Self.maxFromFactor else {
+            return fail("that is \(String(format: "%.1f", factor))x what entry \(id) logged; check share")
+        }
+        guard ["weighed", "portion", "estimated"].contains(it["basis"]?.string ?? "") else {
+            return fail("basis must be weighed, portion or estimated")
+        }
+        let dish = Self.text(it["said"])
+        let note = Self.text(it["note"])
+        return .success(items.enumerated().map { i, x in
+            LogDB.NewItem(fdcID: x.fdcID, description: x.description, said: x.said, grams: pyRound(x.grams * factor, 1),
+                          basis: it["basis"]?.string ?? "", note: i == 0 ? note : nil, adjust: x.adjust,
+                          values: x.values.mapValues { $0.map { $0 * factor } }, dish: dish)
+        })
+    }
+
+    // MARK: - earlier entries
+
+    /// How many entries past_entries lists at most.
+    static let pastMax = 40
+
+    /// past_entries: the user's logged entries before this one, newest first,
+    /// each day labeled from this entry's day (yesterday, 2 days ago).
+    func past(_ a: JSON, entry e: LogDB.Entry, tz: TimeZone) -> JSON {
+        let back = a["days_back"]?.int ?? 3
+        guard (1...30).contains(back) else { return ["error": "days_back must be 1 to 30"] }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = tz
+        let today = e.forDay ?? LogDB.day(e.createdAt, tz)
+        guard let noon = LogDB.date(today, tz), let first = cal.date(byAdding: .day, value: -back, to: noon) else {
+            return ["error": .string("can't read the day \(today)")]
+        }
+        let stems = FoodDB.words(a["query"]?.string?.lowercased() ?? "").map(FoodDB.stem)
+        let found: [LogDB.Entry]
+        do {
+            found = try log.logged(from: LogDB.day(first, tz), to: today, excluding: e.id, before: e.createdAt).filter { x in
+                let words = FoodDB.words(([x.said, x.title ?? ""] + x.items.flatMap { [$0.said ?? "", $0.dish ?? "", $0.description] })
+                    .joined(separator: " ").lowercased())
+                return stems.allSatisfy { q in words.contains { $0.hasPrefix(q) } }
+            }
+        } catch {
+            return ["error": .string(String(describing: error))]
+        }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = tz
+        f.dateFormat = "EEEE yyyy-MM-dd"
+        func label(_ day: String) -> String {
+            guard let d = LogDB.date(day, tz) else { return day }
+            let n = cal.dateComponents([.day], from: d, to: noon).day ?? 0
+            return "\(n == 0 ? "today" : n == 1 ? "yesterday" : "\(n) days ago"), \(f.string(from: d))"
+        }
+        var out: JSON = ["today": .string(f.string(from: noon)), "entries": .array(found.prefix(Self.pastMax).map { x in
+            let xtz = TimeZone(identifier: x.tz) ?? tz
+            let t = DateFormatter()
+            t.locale = Locale(identifier: "en_US_POSIX")
+            t.timeZone = xtz
+            t.dateFormat = "HH:mm"
+            // entered on its own day: that's when it was eaten; else the time is unknown
+            let sameDay = LogDB.day(x.createdAt, xtz) == x.day
+            var o: JSON = ["entry_id": .number(Double(x.id)), "day": .string(label(x.day)),
+                           "time": sameDay ? .string(t.string(from: x.createdAt)) : .null,
+                           "meal": x.meal.map(JSON.string) ?? .null, "said": .string(x.said),
+                           "items": .array(x.items.map { i in
+                               var item: JSON = ["item_id": .number(Double(i.id)), "said": i.said.map(JSON.string) ?? .null,
+                                                 "food": .string(i.description), "fdc_id": .number(Double(i.fdcID)),
+                                                 "grams": .number(pyRound(i.grams, 1)),
+                                                 "kcal": .number(pyRound((i.values["kcal"] ?? nil) ?? 0, 0))]
+                               if let d = i.dish { item = item.merging(["leftover_of": .string(d)]) }
+                               if let v = i.adjust { item = item.merging(["version": .string(v.why)]) }
+                               return item
+                           })]
+            if let title = x.title { o = o.merging(["title": .string(title)]) }
+            return o
+        })]
+        if found.count > Self.pastMax {
+            out = out.merging(["more": .string("\(found.count - Self.pastMax) older entries not shown; narrow with query")])
+        }
+        if found.isEmpty {
+            out = out.merging(["note": .string("no logged entries\(stems.isEmpty ? "" : " with those words") in the last "
+                                                + "\(back) days; try other words or more days_back")])
+        }
+        return out
     }
 
     /// The model's version -> the item's adjust, with version_adjust's checks in its order.
@@ -622,7 +764,7 @@ final class Logger {
         let n = try foods.compute([(.init(fdcID: id, grams: grams ?? item.grams), adjust)])[0]
         try log.setItem(item.id, .init(fdcID: id, description: n.description, said: item.said, grams: n.grams,
                                        basis: grams != nil ? "weighed" : item.basis, note: swapped ? nil : item.note,
-                                       adjust: adjust, values: n.values))
+                                       adjust: adjust, values: n.values, dish: item.dish))
     }
 
     // MARK: - JSON for the model

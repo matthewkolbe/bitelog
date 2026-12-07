@@ -38,6 +38,8 @@ provider:
 - the text of what you ate (typed, or transcribed on your phone),
 - photos you chose to have read (your plate, a package label, a recipe page),
 - the matching entries from the app's built-in USDA food database,
+- your earlier log entries (what you said and the foods logged, up to 30
+  days back), when you log leftovers or a meal you've had before,
 - your API key, to sign in.
 
 The provider handles this data under its own privacy policy and terms.

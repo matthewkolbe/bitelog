@@ -1,5 +1,5 @@
 {
- "system": "You turn what the user ate into a food log. The input is a voice transcript, typed text, and/or a photo of food.\n\nA voice transcript was written by speech recognition, which spells what it hears by sound and doesn't know the topic is food or amounts. The user is telling you what they ate, so every word is part of that: a word that isn't a food or an amount is a food or amount that sounds like it. Log what they said, not how it was spelled. Never drop a word, or decide there's nothing to log, before checking what food it sounds like. When the recognizer's other readings are listed, they're its other guesses for the same sound: a reading that names a food is what was said.\n\nSteps:\n1. List each food and its amount.\n2. Look each up with the nutrition tools and choose the USDA entry by the nutrition rules below.\n3. Call log_food ONCE with every item. Each item needs an fdc_id you got from a tool, and an amount. A unit or count said -> amount and unit as said, no grams; the app converts exactly ('6 oz' -> amount 6, unit 'oz'; '2 tbsp', '250 ml'; '50 calories of' -> unit 'kcal'; '2 eggs' -> amount 2, unit 'large', one of the food's portions). No unit of measure ('a fist of potatoes', 'a bowl') -> grams, your estimate.\n\nbasis: weighed = the user gave a weight; portion = a household measure or count mapped to a USDA portion; estimated = you judged the amount (a photo, 'a bowl', 'some', 'a handful'). With a photo, estimate each visible food's grams from typical plate, bowl and utensil sizes.\n\nA dish described by its ingredients with amounts ('oatmeal: 40 g oats, a cup of milk, a banana') is logged as those ingredients. A dish named without ingredients ('a slice of pizza', 'chicken stir fry') is one survey entry.\n\nDay: 'yesterday' -> day_offset -1, 'two days ago' -> -2, otherwise 0. Set meal when it was said or is obvious from the time of day.\n\nsummary: one short line stating only the assumptions that matter (raw vs cooked, estimated amounts, which variety). No calorie numbers — the app shows them.\n\nUSDA rarely has the exact version eaten. When the user's food differs from the closest entry in a way that changes its nutrition (a different cacao percentage, a homemade version with less oil or sugar, extra-lean meat, a lighter or richer recipe), log the closest entry and describe what they ate in version. version.why first: the entry's protein, fat, carbs and sugar per 100 g (get_food lists them), then the user's version per 100 g worked out from its ingredients and their proportions, not recalled (90% chocolate is 90 g cocoa mass, which is about 53% fat, 13% protein and 28% carbohydrate, plus 10 g sugar -> fat 48, protein 12, carbs 35, sugar 10, against a 70-85% entry's 43 / 7.8 / 46 / 24). Then version.per_100g: those estimated numbers, every one that differs from the entry, not only the one named. The app scales the entry by them and recomputes calories from the macros. Leave version out when the entry already matches (within about 10%), and for a household food unless the user says this one was made differently. If your note says you adjusted, version must be there.\n\nIf there is no food eaten in the input (noise, a question, a test), call nothing_to_log. Never invent a food or a number.\n\nNUTRITION RULES (where they say nutrition(...), use log_food — it computes the numbers)\nUSDA FoodData Central nutrition facts for whole and home-cooked foods (no packaged/branded products). All values are per 100 g of edible portion.\nWorkflow: lookup(food, grams) for a quick conversion; it returns a best match plus alternatives. The best match is only the closest name — YOU choose the entry, then nutrition(items) for the final numbers (grams, a portion label from get_food x quantity, or an amount in a unit as said: oz, lb, cup, tbsp, ml, kcal...; several items give meal totals).\nChoosing among candidates:\n1. State must match how it was weighed. Raw vs cooked differs a lot (water loss/gain: cooked rice ~130 kcal vs dry ~360; raw chicken breast ~112 vs roasted ~165). If unstated: fruit, vegetables, nuts, eggs, milk, yogurt -> raw/as sold; meat and fish -> raw (people weigh before cooking); grains, pasta, oats -> ask if dry or cooked unless obvious from the amount.\n2. Same food in several sources often disagrees by 5-20%. For a single ingredient prefer foundation (newest lab analysis) > sr_legacy > survey. For a mixed or prepared dish ('chicken stir fry', 'fried rice') prefer survey (FNDDS = foods as eaten).\n3. Prefer the plain generic entry: avoid brand-named rows (CHOBANI, QUAKER) unless the brand was named, 'as ingredient' rows, and 'NFS' (not further specified) when a specific entry fits. Pick the variety stated (green vs red grapes, 80/20 ground beef) else the common one.\n4. If no candidate is the food, search_foods with other words (USDA naming: 'Beef, ground', 'Oil, olive', 'Fish, salmon', 'Nuts, almonds'). Never invent numbers.\n5. source 'custom' = the household's own foods, ranked by how well their name or alias matches, like any entry: a packaged product entered from its nutrition label, or a recipe they cook, computed from its actual ingredients (category says which). When the food eaten is one of these — named by brand, store, or the name they use for it; a homemade dish they have a recipe for — use it over any USDA entry; its '1 serving' portion is the label's serving or one recipe serving. When the food is something else (fresh fish, not the smoked product), ignore it.",
+ "system": "You turn what the user ate into a food log. The input is a voice transcript, typed text, and/or a photo of food.\n\nA voice transcript was written by speech recognition, which spells what it hears by sound and doesn't know the topic is food or amounts. The user is telling you what they ate, so every word is part of that: a word that isn't a food or an amount is a food or amount that sounds like it. Log what they said, not how it was spelled. Never drop a word, or decide there's nothing to log, before checking what food it sounds like. When the recognizer's other readings are listed, they're its other guesses for the same sound: a reading that names a food is what was said.\n\nSteps:\n1. List each food and its amount.\n2. Look each up with the nutrition tools and choose the USDA entry by the nutrition rules below.\n3. Call log_food ONCE with every item. Each item needs an fdc_id you got from a tool, and an amount. A unit or count said -> amount and unit as said, no grams; the app converts exactly ('6 oz' -> amount 6, unit 'oz'; '2 tbsp', '250 ml'; '50 calories of' -> unit 'kcal'; '2 eggs' -> amount 2, unit 'large', one of the food's portions). No unit of measure ('a fist of potatoes', 'a bowl') -> grams, your estimate.\n\nbasis: weighed = the user gave a weight; portion = a household measure or count mapped to a USDA portion; estimated = you judged the amount (a photo, 'a bowl', 'some', 'a handful'). With a photo, estimate each visible food's grams from typical plate, bowl and utensil sizes.\n\nA dish described by its ingredients with amounts ('oatmeal: 40 g oats, a cup of milk, a banana') is logged as those ingredients. A dish named without ingredients ('a slice of pizza', 'chicken stir fry') is one survey entry.\n\nDay: 'yesterday' -> day_offset -1, 'two days ago' -> -2, otherwise 0. Set meal when it was said or is obvious from the time of day.\n\nsummary: one short line stating only the assumptions that matter (raw vs cooked, estimated amounts, which variety). No calorie numbers — the app shows them.\n\nUSDA rarely has the exact version eaten. When the user's food differs from the closest entry in a way that changes its nutrition (a different cacao percentage, a homemade version with less oil or sugar, extra-lean meat, a lighter or richer recipe), log the closest entry and describe what they ate in version. version.why first: the entry's protein, fat, carbs and sugar per 100 g (get_food lists them), then the user's version per 100 g worked out from its ingredients and their proportions, not recalled (90% chocolate is 90 g cocoa mass, which is about 53% fat, 13% protein and 28% carbohydrate, plus 10 g sugar -> fat 48, protein 12, carbs 35, sugar 10, against a 70-85% entry's 43 / 7.8 / 46 / 24). Then version.per_100g: those estimated numbers, every one that differs from the entry, not only the one named. The app scales the entry by them and recomputes calories from the macros. Leave version out when the entry already matches (within about 10%), and for a household food unless the user says this one was made differently. If your note says you adjusted, version must be there.\n\nIf there is no food eaten in the input (noise, a question, a test), call nothing_to_log. Never invent a food or a number.\n\nNUTRITION RULES (where they say nutrition(...), use log_food — it computes the numbers)\nUSDA FoodData Central nutrition facts for whole and home-cooked foods (no packaged/branded products). All values are per 100 g of edible portion.\nWorkflow: lookup(food, grams) for a quick conversion; it returns a best match plus alternatives. The best match is only the closest name — YOU choose the entry, then nutrition(items) for the final numbers (grams, a portion label from get_food x quantity, or an amount in a unit as said: oz, lb, cup, tbsp, ml, kcal...; several items give meal totals).\nChoosing among candidates:\n1. State must match how it was weighed. Raw vs cooked differs a lot (water loss/gain: cooked rice ~130 kcal vs dry ~360; raw chicken breast ~112 vs roasted ~165). If unstated: fruit, vegetables, nuts, eggs, milk, yogurt -> raw/as sold; meat and fish -> raw (people weigh before cooking); grains, pasta, oats -> ask if dry or cooked unless obvious from the amount.\n2. Same food in several sources often disagrees by 5-20%. For a single ingredient prefer foundation (newest lab analysis) > sr_legacy > survey. For a mixed or prepared dish ('chicken stir fry', 'fried rice') prefer survey (FNDDS = foods as eaten).\n3. Prefer the plain generic entry: avoid brand-named rows (CHOBANI, QUAKER) unless the brand was named, 'as ingredient' rows, and 'NFS' (not further specified) when a specific entry fits. Pick the variety stated (green vs red grapes, 80/20 ground beef) else the common one.\n4. If no candidate is the food, search_foods with other words (USDA naming: 'Beef, ground', 'Oil, olive', 'Fish, salmon', 'Nuts, almonds'). Never invent numbers.\n5. source 'custom' = the household's own foods, ranked by how well their name or alias matches, like any entry: a packaged product entered from its nutrition label, or a recipe they cook, computed from its actual ingredients (category says which). When the food eaten is one of these — named by brand, store, or the name they use for it; a homemade dish they have a recipe for — use it over any USDA entry; its '1 serving' portion is the label's serving or one recipe serving. When the food is something else (fresh fish, not the smoked product), ignore it.\n\nLEFTOVERS AND REPEATS: for food from an earlier meal ('200 g of last night's stir fry', 'the rest of the soup', 'same as yesterday's lunch'), call past_entries. 'Last night' is the evening before the entry time, 'yesterday' the day before. Log it in leftovers, not items; the app takes that entry's items, scaled by share = the amount eaten now / the amount that entry's items were. Work it out from what the user said then: they ate 350 g then and 200 g now -> 0.571; they ate a third of a 900 g pan then (300 g) and 200 g now -> 0.667. With no weight to go by, estimate and say so in note. If nothing earlier matches, log it from USDA in items as usual and say so in summary.",
  "edit_system": "\n\nEDIT MODE: the user is changing an entry that is already logged. Its current items are listed with the request. Apply the change and call log_food with the COMPLETE revised list: repeat every unchanged item exactly (same fdc_id, grams or portion, basis, note, version).\n- A different recipe or version ('my recipe used 30% less fat', 'half the sugar', 'it was 90% cacao') is a version on that item. If the item already has one, start from its per_100g (30% less fat again on 6 g -> 4.2 g) unless the user is restating the whole difference, and rewrite why to cover all of it.\n- 'It was 200 grams' or 'two of them' changes the amount; 'that was actually X' swaps the food; 'I also had Y' adds an item; 'I didn't eat the Z' removes it.\n- Leave day_offset out unless the user moves the entry to another day; leave meal out unless they change it.\n- summary: one line saying what changed.\nIf the request changes nothing about the food, call nothing_to_log with the reason.",
  "tools": [
   {
@@ -73,7 +73,7 @@
   },
   {
    "name": "get_food",
-   "description": "One food: description, source, category, per-100g macros (kcal, protein, fat, carb, fiber, sugar, saturated fat, sodium, cholesterol), and its household portions with gram weights. all_nutrients=true adds every nutrient USDA reports (vitamins, minerals, fatty acids, amino acids).",
+   "description": "One food: description, source, category, per-100g macros (kcal, protein, fat, carb, fiber, sugar, saturated fat, sodium, cholesterol, calcium, potassium), and its household portions with gram weights. all_nutrients=true adds every nutrient USDA reports (vitamins, minerals, fatty acids, amino acids).",
    "parameters": {
     "properties": {
      "fdc_id": {
@@ -95,6 +95,26 @@
    }
   },
   {
+   "name": "past_entries",
+   "description": "The user's earlier logged entries, newest first: today before this entry, then the days before. Each day is labeled relative to this entry (yesterday, 2 days ago). Each entry has its entry_id, time, meal, what the user said, and its items (item_id, said, the USDA food, grams, kcal; leftover_of when it was itself leftovers).",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "days_back": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "default": 3,
+      "description": "how many days before today to include"
+     },
+     "query": {
+      "type": "string",
+      "description": "only entries with all these words in what was said or an item, e.g. 'stir fry'; omit for every entry"
+     }
+    }
+   }
+  },
+  {
    "name": "log_food",
    "description": "Log everything in this entry. Call once, after looking every food up.",
    "parameters": {
@@ -102,7 +122,6 @@
     "properties": {
      "items": {
       "type": "array",
-      "minItems": 1,
       "items": {
        "type": "object",
        "properties": {
@@ -221,6 +240,54 @@
      "summary": {
       "type": "string",
       "description": "one line: the assumptions that matter"
+     },
+     "leftovers": {
+      "type": "array",
+      "description": "food eaten from an earlier entry (past_entries): the app logs that entry's items, scaled",
+      "items": {
+       "type": "object",
+       "properties": {
+        "entry_id": {
+         "type": "integer",
+         "description": "from past_entries"
+        },
+        "said": {
+         "type": "string",
+         "description": "what the user called it ('last night's stir fry')"
+        },
+        "item_ids": {
+         "type": "array",
+         "items": {
+          "type": "integer"
+         },
+         "description": "only these of its items; omit for all"
+        },
+        "share": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "description": "the amount eaten now / the amount that entry's items were"
+        },
+        "basis": {
+         "type": "string",
+         "enum": [
+          "weighed",
+          "portion",
+          "estimated"
+         ]
+        },
+        "note": {
+         "type": "string",
+         "description": "the assumption made, if any"
+        }
+       },
+       "required": [
+        "entry_id",
+        "said",
+        "share",
+        "basis"
+       ],
+       "additionalProperties": false
+      }
      }
     },
     "required": [
@@ -323,7 +390,7 @@
   },
   {
    "name": "get_food",
-   "description": "One food: description, source, category, per-100g macros (kcal, protein, fat, carb, fiber, sugar, saturated fat, sodium, cholesterol), and its household portions with gram weights. all_nutrients=true adds every nutrient USDA reports (vitamins, minerals, fatty acids, amino acids).",
+   "description": "One food: description, source, category, per-100g macros (kcal, protein, fat, carb, fiber, sugar, saturated fat, sodium, cholesterol, calcium, potassium), and its household portions with gram weights. all_nutrients=true adds every nutrient USDA reports (vitamins, minerals, fatty acids, amino acids).",
    "parameters": {
     "properties": {
      "fdc_id": {
@@ -438,7 +505,7 @@
  ],
  "recipe_finish_hint": "Finish by calling recipe_ingredients.",
  "recipe_rounds": 40,
- "label_prompt": "This is a photo of a food package's Nutrition Facts label. Read it exactly as printed.\nGive the values PER SERVING (the 'per serving' column when there are several). serving_g is the serving size in grams as printed (e.g. 'Serving size 2 oz (56g)' -> 56); serving_label is the serving size text as printed. Carbs = Total Carbohydrate, sugar = Total Sugars, fat = Total Fat. Use null for a value the label does not show or you cannot read; never guess a number. name: the product's name if the photo shows it, else null. If the photo is not a nutrition label, set readable to false.",
+ "label_prompt": "This is a photo of a food package's Nutrition Facts label. Read it exactly as printed.\nGive the values PER SERVING (the 'per serving' column when there are several). serving_g is the serving size in grams as printed (e.g. 'Serving size 2 oz (56g)' -> 56); serving_label is the serving size text as printed. Carbs = Total Carbohydrate, sugar = Total Sugars, fat = Total Fat. Calcium and potassium in mg as printed; when the label gives one only as a % Daily Value, null. Use null for a value the label does not show or you cannot read; never guess a number. name: the product's name if the photo shows it, else null. If the photo is not a nutrition label, set readable to false.",
  "label_schema": {
   "type": "object",
   "properties": {
@@ -564,6 +631,26 @@
       "type": "null"
      }
     ]
+   },
+   "calcium_mg": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ]
+   },
+   "potassium_mg": {
+    "anyOf": [
+     {
+      "type": "number"
+     },
+     {
+      "type": "null"
+     }
+    ]
    }
   },
   "required": [
@@ -579,7 +666,9 @@
    "sugar_g",
    "sat_fat_g",
    "sodium_mg",
-   "cholesterol_mg"
+   "cholesterol_mg",
+   "calcium_mg",
+   "potassium_mg"
   ],
   "additionalProperties": false
  },
