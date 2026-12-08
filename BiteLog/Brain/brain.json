@@ -131,7 +131,7 @@
         },
         "said": {
          "type": "string",
-         "description": "the item's title in the log, short enough to read at a glance (about five words), in title case: it always starts with the amount (A/An for one, a numeral for more, Some, or a measure; a size said is part of the amount), then the food's everyday name. Amounts compact, with numerals and short units where they fit: 'An Orange', '3 Eggs', '150g of Salmon', '1/2 Cup of Oatmeal', 'A Large Bowl of Chili', 'Some Almonds'. Keep a word of the user's (variety, dish or product name) only when the food would be a different food without it (Greek yogurt, oat milk latte); preparation, ingredients, where it came from and other details go in note. Each word spelled as the food it is; never the transcript's spelling, a remark on what was heard, or anything in parentheses"
+         "description": "a short, representative title for this item, as a tidy food log would show it: the amount and the food, in title case ('A Pear', '2 Eggs', '150 g Salmon', '1/2 cup Oatmeal'). Write the food as it is, not as the transcript spelled it; details belong in note"
         },
         "grams": {
          "type": "number",
@@ -253,7 +253,7 @@
         },
         "said": {
          "type": "string",
-         "description": "the item's title in the log, short enough to read at a glance (about five words), in title case: it always starts with the amount (A/An for one, a numeral for more, Some, or a measure; a size said is part of the amount), then the food's everyday name. Amounts compact, with numerals and short units where they fit: 'An Orange', '3 Eggs', '150g of Salmon', '1/2 Cup of Oatmeal', 'A Large Bowl of Chili', 'Some Almonds'. Keep a word of the user's (variety, dish or product name) only when the food would be a different food without it (Greek yogurt, oat milk latte); preparation, ingredients, where it came from and other details go in note. Each word spelled as the food it is; never the transcript's spelling, a remark on what was heard, or anything in parentheses ('Half of Last Night's Stir Fry')"
+         "description": "a short, representative title for this item, as a tidy food log would show it: the amount and the food, in title case ('A Pear', '2 Eggs', '150 g Salmon', '1/2 cup Oatmeal'). Write the food as it is, not as the transcript spelled it; details belong in note ('Half of Last Night's Stir Fry')"
         },
         "item_ids": {
          "type": "array",
