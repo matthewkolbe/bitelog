@@ -33,6 +33,8 @@ struct Provider: TimelineProvider {
     }
 }
 
+/// The glyph is accentable: on a tinted face (Modular in a color) it takes the
+/// face's color like other apps' complications, instead of staying white.
 struct ComplicationView: View {
     @Environment(\.widgetFamily) private var family
 
@@ -41,10 +43,11 @@ struct ComplicationView: View {
         case .accessoryCorner:
             Image(systemName: "fork.knife")
                 .font(.title2)
+                .widgetAccentable()
                 .widgetLabel("Log food")
         case .accessoryRectangular:
             HStack(spacing: 8) {
-                Image(systemName: "fork.knife").font(.title2)
+                Image(systemName: "fork.knife").font(.title2).widgetAccentable()
                 VStack(alignment: .leading) {
                     Text("Bite Log").font(.headline).widgetAccentable()
                     Text("Log food")
@@ -56,7 +59,7 @@ struct ComplicationView: View {
         default:
             ZStack {
                 AccessoryWidgetBackground()
-                Image(systemName: "fork.knife").font(.title3)
+                Image(systemName: "fork.knife").font(.title3).widgetAccentable()
             }
         }
     }

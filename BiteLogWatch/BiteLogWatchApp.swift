@@ -7,7 +7,7 @@ struct BiteLogWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RecordView(mic: mic)
+            NavigationStack { RecordView(mic: mic) }
                 .onOpenURL { url in
                     // the complication: open recording
                     if url == WatchLink.recordURL { Task { await mic.start() } }
@@ -44,12 +44,22 @@ struct RecordView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(mic.isRecording ? "Stop and send" : "Record what you ate")
 
-            status
-                .font(.footnote)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
+            Group {
+                // anything waiting: the line opens the list, to resend or delete
+                if !mic.isRecording && mic.waiting > 0 {
+                    NavigationLink { WaitingView(mic: mic) } label: {
+                        HStack(spacing: 2) { status; Image(systemName: "chevron.right").imageScale(.small) }
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    status
+                }
+            }
+            .font(.footnote)
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(.secondary)
         }
     }
 
@@ -69,5 +79,32 @@ struct RecordView: View {
         } else {
             Text("Say what you ate")
         }
+    }
+}
+
+/// Recordings the phone hasn't received: send them again, or delete one.
+struct WaitingView: View {
+    let mic: WatchMic
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(mic.pending) { p in
+                    VStack(alignment: .leading) {
+                        Text(p.recorded, format: .dateTime.weekday().hour().minute())
+                        Text("\(Int(p.seconds.rounded())) s").font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .swipeActions {
+                        Button("Delete", systemImage: "trash", role: .destructive) { mic.discard(p) }
+                    }
+                }
+            } footer: {
+                Text("These go to your iPhone when it's nearby. Swipe one to delete it.")
+            }
+            Button("Send again", systemImage: "arrow.clockwise") { mic.resend(again: true) }
+        }
+        .navigationTitle("Waiting")
+        .onChange(of: mic.waiting) { _, n in if n == 0 { dismiss() } }
     }
 }
