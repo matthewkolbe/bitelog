@@ -122,6 +122,7 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .keyboardDoneButton()
         .toolbar { if !store.profiles.isEmpty { EditButton() } }
         .navigationDestination(for: UUID.self) { id in
             if let i = store.profiles.firstIndex(where: { $0.id == id }) {
@@ -300,6 +301,7 @@ struct ProfileEditor: View {
             removeSection
         }
         .navigationTitle(profile.name)
+        .keyboardDoneButton()
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             do {

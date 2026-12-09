@@ -27,8 +27,7 @@ final class SettingsUITests: XCTestCase {
         qwen.tap()
         let address = app.textFields["Server address"]
         XCTAssertTrue(address.waitForExistence(timeout: 5))
-        let connect = app.buttons["Connect"]
-        XCTAssertFalse(connect.isEnabled, "Connect needs a model id first")
+        XCTAssertFalse(app.buttons["Connect"].isEnabled, "Connect needs a model id first")
         shot(app, "2-connect")
 
         // the step-by-step guide, with the memory each model needs
@@ -43,15 +42,7 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(address.waitForExistence(timeout: 5))
 
         guard let live = env["BITELOG_LIVE"] else { return }
-        address.tap()
-        address.press(forDuration: 1.2)
-        if app.menuItems["Select All"].waitForExistence(timeout: 2) { app.menuItems["Select All"].tap() }
-        address.typeText(live + "\n")  // return closes the keyboard
-        let model = app.textFields["Model id"]
-        model.tap()
-        model.typeText((env["BITELOG_MODEL"] ?? "qwen38") + "\n")
-        connect.tap()
-        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 120), "never connected to \(live)")
+        connect(app, to: live)
         shot(app, "3-connected")
 
         // log an entry with that model
@@ -130,6 +121,49 @@ final class SettingsUITests: XCTestCase {
         app.buttons["Save"].tap()
         XCTAssertTrue(app.staticTexts["Breakfast oats"].waitForExistence(timeout: 300), "not saved")
         shot(app, "13-foods")
+    }
+
+    /// A number pad has no return key: the Done button above it is the only way
+    /// to close it, and on Settings (a tab's top screen) the only way to leave.
+    @MainActor
+    func testNumberPadCloses() throws {
+        guard let live = env["BITELOG_LIVE"] else { throw XCTSkip("set TEST_RUNNER_BITELOG_LIVE to a model server") }
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest"]
+        app.launch()
+        app.buttons["Connect a model"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Your own computer'")).firstMatch.tap()
+        connect(app, to: live)
+
+        app.tabBars.buttons["Settings"].tap()
+        let protein = app.textFields.matching(NSPredicate(format: "placeholderValue == 'none'")).element(boundBy: 1)
+        XCTAssertTrue(protein.waitForExistence(timeout: 5))
+        protein.tap()
+        protein.typeText("120")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        shot(app, "20-number-pad")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the number pad stayed up")
+        XCTAssertTrue(app.tabBars.buttons["Today"].isHittable, "the tab bar is still covered")
+        app.tabBars.buttons["Today"].tap()
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertEqual(protein.value as? String, "120")
+    }
+
+    /// Fills in the server on the connect screen and connects.
+    @MainActor
+    private func connect(_ app: XCUIApplication, to live: String) {
+        let address = app.textFields["Server address"]
+        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        address.tap()
+        address.press(forDuration: 1.2)
+        if app.menuItems["Select All"].waitForExistence(timeout: 2) { app.menuItems["Select All"].tap() }
+        address.typeText(live + "\n")  // return closes the keyboard
+        let model = app.textFields["Model id"]
+        model.tap()
+        model.typeText((env["BITELOG_MODEL"] ?? "qwen38") + "\n")
+        app.buttons["Connect"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Today"].waitForExistence(timeout: 120), "never connected to \(live)")
     }
 
     @MainActor

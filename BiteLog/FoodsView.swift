@@ -121,6 +121,7 @@ struct ProductForm: View {
             if let error { Text(error).foregroundStyle(.red) }
         }
         .navigationTitle(editing != nil ? "Edit product" : "Add a product")
+        .keyboardDoneButton()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) { Button(editing != nil ? "Save changes" : "Add food", action: save) }
@@ -237,6 +238,7 @@ struct RecipeEditor: View {
         }
         .disabled(working)
         .navigationTitle(editing != nil ? "Edit recipe" : "Add a recipe")
+        .keyboardDoneButton()
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
         .toolbar {

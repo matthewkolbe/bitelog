@@ -234,6 +234,7 @@ struct ItemSheet: View {
             }
         }
         .navigationTitle(item.said ?? item.description)
+        .keyboardDoneButton()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         .onAppear { grams = pyRound(item.grams, 1) }

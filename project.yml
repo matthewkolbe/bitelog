@@ -7,14 +7,15 @@ options:
   bundleIdPrefix: app.bitelog
   deploymentTarget:
     iOS: "26.0"
+    watchOS: "26.0"
   createIntermediateGroups: true
 settings:
   base:
     SWIFT_VERSION: "6.0"
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
-    MARKETING_VERSION: "0.2.4"
-    CURRENT_PROJECT_VERSION: "13"
+    MARKETING_VERSION: "0.3.1"
+    CURRENT_PROJECT_VERSION: "15"
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: 5ZW2S867N2
 targets:
@@ -23,6 +24,7 @@ targets:
     platform: iOS
     sources:
       - BiteLog
+      - Shared
       # USDA FoodData Central (public domain), bundled read-only
       - path: Data/fdc.db
         buildPhase: resources
@@ -49,6 +51,58 @@ targets:
       properties:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+    dependencies:
+      # the watch app ships inside the phone app
+      - target: BiteLogWatch
+  # The watch is only a microphone: it records, and WatchConnectivity carries
+  # the recording to the phone, which makes the entry like any voice entry.
+  BiteLogWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - BiteLogWatch
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.bitelog.ios.watchkitapp
+        PRODUCT_NAME: BiteLogWatch
+        INFOPLIST_KEY_CFBundleDisplayName: Bite Log
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: app.bitelog.ios
+        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: NO
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Bite Log records what you say you ate and sends it to your iPhone.
+    info:
+      path: BiteLogWatch/Info.plist
+      properties:
+        WKApplication: true
+        # the complication opens bitelog://record
+        CFBundleURLTypes:
+          - CFBundleURLName: app.bitelog.ios.watchkitapp
+            CFBundleURLSchemes: [bitelog]
+    dependencies:
+      - target: BiteLogComplication
+  # The watch-face complication: one tap opens the watch app recording.
+  BiteLogComplication:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - BiteLogComplication
+      - Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.bitelog.ios.watchkitapp.widget
+        PRODUCT_NAME: BiteLogComplication
+        INFOPLIST_KEY_CFBundleDisplayName: Bite Log
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
+    info:
+      path: BiteLogComplication/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
   BiteLogTests:
     type: bundle.unit-test
     platform: iOS
@@ -81,6 +135,12 @@ targets:
         TEST_TARGET_NAME: BiteLog
         SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated  # XCTestCase can't be main-actor isolated
 schemes:
+  BiteLogWatch:
+    build:
+      targets:
+        BiteLogWatch: all
+    run:
+      config: Debug
   BiteLog:
     build:
       targets:

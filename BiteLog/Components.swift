@@ -4,6 +4,24 @@ import UIKit
 
 func fmt(_ x: Double) -> String { x.formatted(.number.precision(.fractionLength(0...1))) }
 
+extension View {
+    /// A Done button above the keyboard. Number pads have no return key, so
+    /// without it a screen with a number field can't close its keyboard, and a
+    /// tab's top screen (no Back button, tab bar under the keyboard) can't be
+    /// left at all. Put it on the screen, not on each field: every field's
+    /// copy would show.
+    func keyboardDoneButton() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                }
+            }
+        }
+    }
+}
+
 /// A mic button that records while held and hands over the recording on release:
 /// a round icon of `size`, or, when `wide`, a pill as wide as it is given that
 /// says "Hold to talk".

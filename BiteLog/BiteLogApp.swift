@@ -3,6 +3,11 @@ import UIKit
 
 @main
 struct BiteLogApp: App {
+    init() {
+        // iOS may launch the app in the background just to hand over a watch recording
+        WatchInbox.shared.start()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
@@ -38,7 +43,19 @@ struct AppModel {
     let client: LLMClient
     let logger: Logger
 
-    static func open() throws -> AppModel {
+    private static var opened: Result<AppModel, Error>?
+
+    /// The app's model, opened on first use: by the screen, or by a watch
+    /// recording arriving while the app runs in the background.
+    static func shared() -> Result<AppModel, Error> {
+        if let opened { return opened }
+        let m = Result { try open() }
+        opened = m
+        if case .success(let model) = m { WatchInbox.drain(into: model) }
+        return m
+    }
+
+    private static func open() throws -> AppModel {
         try AppFiles.resetUITestFiles()
         let foods = try FoodDB.app()
         let log = try LogDB.app()
@@ -77,7 +94,7 @@ struct ContentView: View {
     var body: some View {
         switch model {
         case nil:
-            ProgressView().task { model = Result { try AppModel.open() } }
+            ProgressView().task { model = AppModel.shared() }
         case .failure(let e):
             ContentUnavailableView("Bite Log didn't start", systemImage: "exclamationmark.triangle",
                                    description: Text(String(describing: e)))

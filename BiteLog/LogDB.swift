@@ -360,6 +360,11 @@ final class LogDB {
 
     /// Entries the model still has to process, oldest first: queued, or cut off
     /// mid-run (the app was closed while it worked).
+    /// Whether an entry was made from this recording (a media file name).
+    func hasEntry(audio name: String) throws -> Bool {
+        try !db.rows("SELECT 1 FROM entry WHERE audio=? LIMIT 1", [.text(name)]).isEmpty
+    }
+
     func unfinished() throws -> [Int64] {
         try db.rows("SELECT id FROM entry WHERE status IN ('queued','transcribing','thinking','waiting') ORDER BY id")
             .compactMap { $0["id"]?.int.map(Int64.init) }
