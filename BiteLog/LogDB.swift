@@ -15,8 +15,6 @@ final class LogDB {
         /// the server asked us to wait (another model loaded, rate limited)
         case waiting
         case done
-        /// the input had no food in it
-        case nothing
         case error
     }
 
@@ -175,6 +173,13 @@ final class LogDB {
         if !(try db.columns("main", "entry")).contains("for_day") {
             try db.execute("ALTER TABLE entry ADD COLUMN for_day TEXT")
         }
+        // entries with no food in them (stray recordings) were once kept, marked
+        // 'nothing'; they're dropped now, these too (also ones a backup brings back)
+        for r in try db.rows("SELECT audio, photo FROM entry WHERE status='nothing'") {
+            Media.remove(r["audio"]?.string)
+            Media.remove(r["photo"]?.string)
+        }
+        try db.run("DELETE FROM entry WHERE status='nothing'")
     }
 
     static func app() throws -> LogDB {

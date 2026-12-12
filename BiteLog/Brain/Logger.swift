@@ -91,7 +91,8 @@ final class Logger {
                 e.alternatives = heard.alternatives
             }
             if (e.transcript ?? "").isEmpty && (e.text ?? "").isEmpty && e.photo == nil {
-                try log.update(id, status: .nothing, ["reply": "Heard nothing."])
+                // a recording with no speech in it (a stray press): not an entry
+                try log.deleteEntry(id)
                 return true
             }
             let profile: Profile
@@ -264,12 +265,13 @@ final class Logger {
             return .result(past(args, entry: e, tz: tz))
         case "nothing_to_log":
             _ = try entry(e.id)
-            let reason = args["reason"]?.string
             if let edit {
+                let reason = args["reason"]?.string
                 try log.update(e.id, status: .done, ["pending_edit": nil,
                     "error": "Nothing changed for \u{201C}\(edit)\u{201D}: \(reason ?? "no change to the food")"])
             } else {
-                try log.update(e.id, status: .nothing, ["reply": reason ?? "Nothing to log."])
+                // no food in it (an accidental recording, a question): the entry goes
+                try log.deleteEntry(e.id)
             }
             return .done
         case "log_food":

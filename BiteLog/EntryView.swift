@@ -84,7 +84,7 @@ struct EntryDetail: View {
             }
             .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
         }
-        if let r = e.reply, e.status == .done || e.status == .nothing {
+        if let r = e.reply, e.status == .done {
             Text(r).font(.caption).foregroundStyle(.secondary)
         }
     }

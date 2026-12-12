@@ -26,9 +26,17 @@ struct EarlierMealsTests {
     typealias Script = LoggerTests.Script
 
     func run(_ text: String, _ script: Script, at date: Date) async throws -> LogDB.Entry {
+        let id = try await ask(text, script, at: date)
+        return try #require(try log.entry(id))
+    }
+
+    /// The tool loop on a new entry, for what the model was sent: a script
+    /// ending in nothing_to_log leaves no entry to read.
+    @discardableResult
+    func ask(_ text: String, _ script: Script, at date: Date) async throws -> Int64 {
         let id = try log.addEntry(text: text, at: date, tz: utc)
         try await logger.run(id) { try script.send($0, $1) }
-        return try #require(try log.entry(id))
+        return id
     }
 
     /// Saturday's pan of stir fry, a quarter of it eaten.
@@ -50,7 +58,7 @@ struct EarlierMealsTests {
     @Test func pastEntriesLabelsTheDays() async throws {
         let cooked = try await cookStirFry()
         let s = Script([[("past_entries", #"{"query": "stir fry"}"#)], [("nothing_to_log", #"{"reason": "test"}"#)]])
-        _ = try await run("200 g of last night's stir fry", s, at: sunday)
+        try await ask("200 g of last night's stir fry", s, at: sunday)
         #expect(s.requests[0].tools.map(\.name).contains("past_entries"))
         let r = try #require(try s.results(2).first)
         #expect(r["today"] == "Sunday 2026-12-06")
@@ -67,7 +75,7 @@ struct EarlierMealsTests {
         #expect(items.map { $0["grams"]?.double } == [100, 75, 6.8])
 
         let none = Script([[("past_entries", #"{"query": "lasagna"}"#)], [("nothing_to_log", #"{"reason": "test"}"#)]])
-        _ = try await run("the lasagna", none, at: sunday)
+        try await ask("the lasagna", none, at: sunday)
         #expect(try none.results(2).first?["entries"] == [])
         #expect(try none.results(2).first?["note"]?.string?.hasPrefix("no logged entries with those words") == true)
     }
@@ -82,7 +90,7 @@ struct EarlierMealsTests {
         let later = try await run("grapes", Script([[("log_food", #"{"items": [\#(grapes)], "summary": ""}"#)]]),
                                   at: sunday.addingTimeInterval(3600))
         let s = Script([[("past_entries", "{}")], [("past_entries", #"{"days_back": 6}"#)], [("nothing_to_log", #"{"reason": "test"}"#)]])
-        _ = try await run("same as yesterday", s, at: sunday)
+        try await ask("same as yesterday", s, at: sunday)
         func ids(_ n: Int) throws -> [Int] { try (s.results(n).last?["entries"]?.array ?? []).compactMap { $0["entry_id"]?.int } }
         #expect(try ids(2) == [Int(recent.id)])
         #expect(try ids(3) == [Int(recent.id), Int(old.id)])
@@ -137,7 +145,7 @@ struct EarlierMealsTests {
             [("log_food", #"{"items": [], "summary": ""}"#)],
             [("nothing_to_log", #"{"reason": "test"}"#)],
         ])
-        _ = try await run("leftovers", s, at: sunday)
+        try await ask("leftovers", s, at: sunday)
         func err(_ n: Int) throws -> String { try #require(try s.results(n).last?["error"]?.string) }
         #expect(try err(2) == "leftovers 0 (x): share is required: the amount eaten now / the amount that entry's items were, more than 0")
         #expect(try err(3) == "leftovers 0 (x): basis must be weighed, portion or estimated")

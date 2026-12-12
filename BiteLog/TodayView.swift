@@ -482,13 +482,17 @@ struct EntryRow: View {
                 Image(uiImage: img).resizable().scaledToFill().frame(width: 44, height: 44).clipShape(.rect(cornerRadius: 8))
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(entry.what).lineLimit(2)
+                if hearing {
+                    WorkingDots().frame(height: 20)
+                } else {
+                    Text(entry.what).lineLimit(2)
+                }
                 status.font(.caption)
             }
             Spacer()
             if entry.status == .done {
                 Text("\(Int(entry.kcal.rounded()))").font(.headline.monospacedDigit())
-            } else if [.queued, .transcribing, .thinking, .waiting].contains(entry.status) && entry.error == nil {
+            } else if working && !hearing {
                 ProgressView()
             }
             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
@@ -497,6 +501,14 @@ struct EntryRow: View {
         }
         .contentShape(.rect)
     }
+
+    private var working: Bool {
+        [.queued, .transcribing, .thinking, .waiting].contains(entry.status) && entry.error == nil
+    }
+
+    /// A voice entry on its way: the dots say it was heard, not the raw
+    /// transcript, until the foods are logged.
+    private var hearing: Bool { working && entry.audio != nil && entry.pendingEdit == nil }
 
     @ViewBuilder private var status: some View {
         // logged on a later day ("yesterday", or from that day's page): say when it was added
@@ -514,19 +526,33 @@ struct EntryRow: View {
                     if let err = entry.error { Text(err).foregroundStyle(.orange).lineLimit(2) }
                 }
             case .transcribing:
-                Text("\(time) · Transcribing…").foregroundStyle(.secondary)
+                Text(entry.audio != nil ? time : "\(time) · Transcribing…").foregroundStyle(.secondary)
             case .thinking:
-                Text("\(time) · Thinking…").foregroundStyle(.secondary)
+                Text(entry.audio != nil ? time : "\(time) · Thinking…").foregroundStyle(.secondary)
             case .waiting:
                 Text("\(time) · The server asked us to wait…").foregroundStyle(.secondary)
             case .queued:
                 Label(entry.error ?? "Queued", systemImage: "tray").foregroundStyle(.orange).lineLimit(2)
-            case .nothing:
-                Text("\(time) · \(entry.reply ?? "Nothing to log.")").foregroundStyle(.secondary)
             case .error:
                 Label(entry.error ?? "Failed", systemImage: "exclamationmark.triangle").foregroundStyle(.red).lineLimit(2)
             }
         }
+    }
+}
+
+/// Three dots lighting in turn: something is being worked on.
+struct WorkingDots: View {
+    var body: some View {
+        PhaseAnimator([0, 1, 2]) { lit in
+            HStack(spacing: 5) {
+                ForEach(0..<3) { i in
+                    Circle().frame(width: 7, height: 7).opacity(i == lit ? 0.9 : 0.25)
+                }
+            }
+            .foregroundStyle(.secondary)
+        } animation: { _ in .easeInOut(duration: 0.45) }
+        .accessibilityElement()
+        .accessibilityLabel("Working on it")
     }
 }
 

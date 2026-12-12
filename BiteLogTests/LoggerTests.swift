@@ -44,9 +44,17 @@ struct LoggerTests {
     }
 
     func run(_ text: String, _ script: Script, at date: Date = Date()) async throws -> LogDB.Entry {
+        let id = try await ask(text, script, at: date)
+        return try #require(try log.entry(id))
+    }
+
+    /// The tool loop on a new entry, for what the model was sent: a script
+    /// ending in nothing_to_log leaves no entry to read.
+    @discardableResult
+    func ask(_ text: String, _ script: Script, at date: Date = Date()) async throws -> Int64 {
         let id = try log.addEntry(text: text, at: date)
         try await logger.run(id) { try script.send($0, $1) }
-        return try #require(try log.entry(id))
+        return id
     }
 
     @Test func searchThenLog() async throws {
@@ -123,7 +131,7 @@ struct LoggerTests {
             [("log_food", #"{"items": [{"fdc_id": 2263890, "said": "grapes", "grams": 100, "basis": "weighed", "version": {"why": "x", "per_100g": {"kcal": 5}}}], "summary": ""}"#)],
             [("nothing_to_log", #"{"reason": "gave up"}"#)],
         ])
-        _ = try await run("grapes", s)
+        try await ask("grapes", s)
         #expect(try s.results(2) == [["error": .string("item 0 (grapes): version.per_100g can only give protein_g, fat_g, carb_g, "
                                                        + "sugar_g, fiber_g, sat_fat_g, sodium_mg (not kcal)")]])
     }
@@ -133,7 +141,8 @@ struct LoggerTests {
             [("get_food", #"{"fdc_id": 5}"#), ("lookup", #"{"food": "zzqx", "grams": 10}"#), ("search_foods", "{not json")],
             [("nothing_to_log", #"{"reason": "x"}"#)],
         ])
-        _ = try await run("hm", s)
+        let id = try log.addEntry(text: "hm")
+        try await logger.run(id) { try s.send($0, $1) }
         #expect(try s.results(2) == [
             ["error": "Error executing tool get_food: no food with fdc_id 5"],
             ["error": "Error executing tool lookup: no food matches 'zzqx'; try fewer or different words"],
@@ -141,12 +150,32 @@ struct LoggerTests {
         ])
     }
 
+    @Test func silentRecordingIsDropped() async throws {
+        logger.transcribe = { _ in .init(text: "") }
+        let id = try log.addEntry(audio: "silent-\(UUID()).wav")
+        #expect(await logger.process(id))
+        #expect(try log.entry(id) == nil)
+    }
+
+    @Test func entriesOnceKeptAsNothingAreDropped() throws {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("log-\(UUID()).db").path
+        let kept = try LogDB(path: path)
+        let stray = try kept.addEntry(text: "uh")
+        let real = try kept.addEntry(text: "an apple")
+        // how a stray recording used to be left on the day
+        _ = try SQLite(path: path, readOnly: false).run("UPDATE entry SET status='nothing' WHERE id=?", [.int(stray)])
+        let opened = try LogDB(path: path)
+        #expect(try opened.entry(stray) == nil)
+        #expect(try opened.entry(real) != nil)
+    }
+
     @Test func nudgesOnceThenFails() async throws {
         let s = Script([[], [("nothing_to_log", #"{"reason": "a question, not food"}"#)]])
-        let e = try await run("is chocolate healthy?", s)
+        let asked = try log.addEntry(text: "is chocolate healthy?")
+        try await logger.run(asked) { try s.send($0, $1) }
         #expect(s.requests[1].messages.last == .user(logger.brain.finishHint))
-        #expect(e.status == .nothing)
-        #expect(e.reply == "a question, not food")
+        // no food in it: the entry is dropped, not left on the day empty
+        #expect(try log.entry(asked) == nil)
 
         let id = try log.addEntry(text: "hi")
         await #expect(throws: ToolLoop.Unfinished.self) {
@@ -193,7 +222,7 @@ struct LoggerTests {
             [("log_food", #"{"items": [\#(item), \#(item)], "summary": ""}"#)],
             [("nothing_to_log", #"{"reason": "x"}"#)],
         ])
-        _ = try await run("grapes", s)
+        try await ask("grapes", s)
         #expect(try s.results(2) == [["error": "item 1 repeats item 0; list each food once (use quantity or grams for more of it)"]])
     }
 
@@ -271,33 +300,34 @@ struct LoggerTests {
         logger.transcribe = { _ in .init(text: "eighty one grams of asian pear") }
         let s = Script([[("nothing_to_log", #"{"reason": "x"}"#)]])
         // process() picks a model by the route; run the same steps with the script instead
-        try await transcribeThenRun(id, s)
-        let e = try #require(try log.entry(id))
+        let e = try await transcribeThenRun(id, s)
         #expect(e.transcript == "eighty one grams of asian pear")
         guard case .user(let parts) = s.requests[0].messages[1], case .text(let said) = parts[0] else { return }
         #expect(said.hasSuffix("\nVoice transcript: eighty one grams of asian pear"))
-        try log.deleteEntry(id)
+        // nothing to log: the entry and its recording are gone
+        #expect(try log.entry(id) == nil)
         #expect(!FileManager.default.fileExists(atPath: try Media.url(rec).path))
     }
 
-    private func transcribeThenRun(_ id: Int64, _ s: Script) async throws {
+    /// Returns the entry as the model got it, transcribed.
+    private func transcribeThenRun(_ id: Int64, _ s: Script) async throws -> LogDB.Entry {
         let e = try #require(try log.entry(id))
         let heard = try await logger.transcribe(try Media.url(e.audio!))
         try log.update(id, Logger.fields(heard))
+        let sent = try #require(try log.entry(id))
         try await logger.run(id) { try s.send($0, $1) }
+        return sent
     }
 
     @Test func otherReadingsGoToTheModel() async throws {
         let id = try log.addEntry(audio: try Media.save(Data("RIFF".utf8), ext: "wav"))
         logger.transcribe = { _ in .init(text: "one pair", alternatives: ["one pear", "won pair"]) }
         let s = Script([[("nothing_to_log", #"{"reason": "x"}"#)]])
-        try await transcribeThenRun(id, s)
-        let e = try #require(try log.entry(id))
+        let e = try await transcribeThenRun(id, s)
         #expect(e.transcript == "one pair")
         #expect(e.alternatives == ["one pear", "won pair"])
         guard case .user(let parts) = s.requests[0].messages[1], case .text(let said) = parts[0] else { return }
         #expect(said.hasSuffix("\nVoice transcript: one pair\nThe recognizer's other readings of it: \u{201C}one pear\u{201D}, \u{201C}won pair\u{201D}"))
-        try log.deleteEntry(id)
     }
 
     @Test func recentFoodsGoToTheModelWhenOn() async throws {
@@ -315,7 +345,7 @@ struct LoggerTests {
         func prompt(on: Bool) async throws -> String {
             logger.recentFoodsOn = { on }
             let s = Script([[("nothing_to_log", #"{"reason": "x"}"#)]])
-            _ = try await run("an apple", s, at: now)
+            try await ask("an apple", s, at: now)
             guard case .user(let parts) = s.requests[0].messages[1], case .text(let t) = parts[0] else { return "" }
             return t
         }

@@ -33,11 +33,14 @@ final class WatchMic: NSObject, WCSessionDelegate {
 
     @ObservationIgnored private var recorder: AVAudioRecorder?
     @ObservationIgnored private var file: URL?
+    @ObservationIgnored private var finished: RecorderFinished?
     private static let log = os.Logger(subsystem: "app.bitelog.ios.watchkitapp", category: "transfer")
 
     /// A recording stops and sends itself after this long: tap to start, tap
     /// to stop, so one left running would otherwise go until the watch leaves
-    /// the app (minutes of room noise).
+    /// the app (minutes of room noise). The recorder enforces it, not an app
+    /// timer: with the wrist down, watchOS holds the app's timers while the
+    /// microphone keeps going.
     static let maxSeconds = 20.0
 
     var isRecording: Bool { if case .recording = state { true } else { false } }
@@ -79,19 +82,24 @@ final class WatchMic: NSObject, WCSessionDelegate {
                 AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 16_000, AVNumberOfChannelsKey: 1,
                 AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false,
             ])
-            guard r.record() else {
+            // the recorder stopped itself at the limit (or the system ended
+            // it): send what it has. A stop the user made has already cleared
+            // `recorder`, so this does nothing then.
+            let done = RecorderFinished { [weak self] in
+                Task { @MainActor in
+                    guard let self, let recorder = self.recorder, recorder === r else { return }
+                    self.stop()
+                }
+            }
+            r.delegate = done
+            finished = done
+            guard r.record(forDuration: Self.maxSeconds) else {
                 error = "The microphone didn't start."
                 return
             }
             recorder = r
             file = url
-            let since = Date()
-            state = .recording(since: since)
-            Task {
-                try? await Task.sleep(for: .seconds(Self.maxSeconds))
-                // still this recording: not stopped and started again meanwhile
-                if state == .recording(since: since) { stop() }
-            }
+            state = .recording(since: Date())
         } catch {
             self.error = "The microphone didn't start: \(error.localizedDescription)"
         }
@@ -102,6 +110,7 @@ final class WatchMic: NSObject, WCSessionDelegate {
         guard case .recording(let since) = state, let r = recorder, let url = file else { return }
         r.stop()
         recorder = nil
+        finished = nil
         file = nil
         state = .idle
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -233,5 +242,16 @@ final class WatchMic: NSObject, WCSessionDelegate {
             }
             refresh()
         }
+    }
+}
+
+/// AVAudioRecorder's delegate (it holds it weakly; WatchMic keeps it).
+private final class RecorderFinished: NSObject, AVAudioRecorderDelegate {
+    let done: @Sendable () -> Void
+
+    init(_ done: @escaping @Sendable () -> Void) { self.done = done }
+
+    nonisolated func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
+        done()
     }
 }
